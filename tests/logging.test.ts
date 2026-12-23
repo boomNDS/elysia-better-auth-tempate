@@ -22,3 +22,36 @@ test("OTLP error records include service and correlation metadata", async () => 
 		attributes: [{ key: "requestId", value: { stringValue: "sample" } }],
 	});
 });
+
+test("server failures include a class and route template without private details", async () => {
+	const { spyOn } = await import("bun:test");
+	const { appLogger } = await import("../src/lib/logger");
+	const { createApp } = await import("./fixture");
+	const logged = Promise.withResolvers<void>();
+	const log = spyOn(appLogger, "error").mockImplementation(() =>
+		logged.resolve(),
+	);
+	try {
+		const app = createApp().get("/failure/:id", () => {
+			throw new TypeError("private-message");
+		});
+		const response = await app.handle(
+			new Request("http://localhost/failure/private-id?token=private-token"),
+		);
+		expect(response.status).toBe(500);
+		await logged.promise;
+		expect(log).toHaveBeenCalledWith(
+			"Request failed",
+			"HTTP",
+			expect.objectContaining({
+				"exception.type": "TypeError",
+				route: "/failure/:id",
+				requestId: response.headers.get("x-request-id"),
+				status: 500,
+			}),
+		);
+		expect(JSON.stringify(log.mock.calls)).not.toContain("private-");
+	} finally {
+		log.mockRestore();
+	}
+});
