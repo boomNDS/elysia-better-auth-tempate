@@ -17,6 +17,11 @@ export const readSession = async (request: Request, access: Access) => {
 		(appConfig.emailVerificationEnforce && !session.user.emailVerified)
 	)
 		throw apiError(401, "UNAUTHORIZED", "Unauthorized");
+	if (
+		session.user.banned &&
+		(!session.user.banExpires || session.user.banExpires.getTime() > Date.now())
+	)
+		throw apiError(403, "BANNED", "Account suspended");
 	if (access === "admin" && !isAdmin(session.user))
 		throw apiError(403, "FORBIDDEN", "Forbidden");
 	return session;
