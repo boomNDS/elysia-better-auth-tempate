@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { admin } from "better-auth/plugins/admin";
 import { bearer } from "better-auth/plugins/bearer";
 import { jwt as jwtPlugin } from "better-auth/plugins/jwt";
@@ -21,6 +22,15 @@ export const authService = betterAuth({
 	secret: AUTH_SECRET,
 	emailAndPassword: {
 		enabled: true,
+		password: {
+			hash: hashPassword,
+			verify: async ({ hash, password }) => {
+				if (!hash.startsWith("$2")) return verifyPassword({ hash, password });
+				// Never activate the publicly known password from the legacy seed.
+				if (password === "changeme123") return false;
+				return Bun.password.verify(password, hash);
+			},
+		},
 		minPasswordLength: appConfig.signupMinPasswordLength,
 		requireEmailVerification: appConfig.emailVerificationEnforce,
 		resetPasswordTokenExpiresIn: 60 * 30, // 30 minutes

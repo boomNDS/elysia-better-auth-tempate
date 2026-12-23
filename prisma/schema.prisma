@@ -12,7 +12,6 @@ model User {
   emailVerified Boolean        @default(false)
   name          String
   image         String?
-  password      String?
   role          String         @default("user")
   banned        Boolean        @default(false)
   banReason     String?
@@ -26,7 +25,7 @@ model User {
   refreshTokens RefreshToken[]
 
   @@index([role])
-  @@index([email])
+  @@index([createdAt, id])
   @@map("user")
 }
 
@@ -80,6 +79,7 @@ model Verification {
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
+  @@index([expiresAt])
   @@map("verification")
 }
 
@@ -87,6 +87,7 @@ model RateLimit {
   key         String @id
   count       Int
   lastRequest Int
+  @@index([lastRequest])
   @@map("rate_limit")
 }
 
