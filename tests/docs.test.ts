@@ -19,14 +19,34 @@ test("production docs and schema require authentication", async () => {
 });
 
 test("OpenAPI documents custom auth routes without the passthrough", async () => {
-	const { paths } = (await (await request("/docs/json")).json()) as {
+	const { paths, components } = (await (
+		await request("/docs/json")
+	).json()) as {
+		components: unknown;
 		paths: Record<string, unknown>;
 	};
 	expect(paths["/auth/login"]).toHaveProperty("post.responses.401");
 	expect(paths["/health"]).toHaveProperty("get.responses.200");
 	expect(paths["/admin/users"]).toHaveProperty("get.responses.403");
-	expect(
-		Object.keys(paths).filter((path) => path.startsWith("/auth/")),
-	).toHaveLength(14);
+	expect(components).toMatchObject({
+		securitySchemes: {
+			sessionCookie: { type: "apiKey", in: "cookie", name: "elysia_session" },
+			sessionBearer: { type: "http", scheme: "bearer" },
+		},
+	});
+	for (const [path, method] of [
+		["/auth/me", "get"],
+		["/auth/change-email", "post"],
+		["/auth/change-password", "post"],
+		["/auth/sessions/{id}", "delete"],
+		["/admin/users", "get"],
+		["/email/send", "post"],
+	]) {
+		expect(paths[path]).toHaveProperty(`${method}.security`, [
+			{ sessionCookie: [] },
+			{ sessionBearer: [] },
+		]);
+	}
+	expect(paths["/auth/login"]).not.toHaveProperty("post.security");
 	expect(paths["/auth/*"]).toBeUndefined();
 });

@@ -1,6 +1,6 @@
 import { Elysia, t } from "elysia";
 import { limitRequests } from "../../lib/request-limit";
-import { requireAccess } from "../../plugins/auth";
+import { protectedDocs, requireAccess } from "../../plugins/auth";
 import { errorSchema, protectedErrors } from "../../schemas/responses";
 import { retryAfter } from "../../utils/api-error";
 import { sendEmailSchema } from "./model";
@@ -8,6 +8,7 @@ import { sendWelcomeEmail } from "./service";
 
 export const emailRouter = new Elysia({ name: "emailRoutes" })
 	.use(requireAccess("admin"))
+	.guard(protectedDocs)
 	.post(
 		"/email/send",
 		async ({ body, session, set }) => {

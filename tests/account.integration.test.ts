@@ -169,3 +169,16 @@ test.skipIf(!database)(
 		expect(await prisma.refreshToken.count({ where: { sessionId } })).toBe(0);
 	},
 );
+
+test.skipIf(!database)(
+	"the documented bearer credential authenticates a protected request",
+	async () => {
+		const { login } = await account();
+		const token = login.headers.get("set-auth-token");
+		expect(token).toBeTruthy();
+		const response = await request("/auth/me", {
+			headers: { authorization: `Bearer ${token}` },
+		});
+		expect(response.status).toBe(200);
+	},
+);

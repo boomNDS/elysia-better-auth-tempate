@@ -64,6 +64,10 @@ Back up the database and test the upgrade on a copy first. Stop old app processe
 - `/auth/forgot-password` sends a 30-minute link to the built-in reset form when Resend is configured. Verification links land on `/auth/email-verified`. Set `AUTH_BASE_URL` to the public API origin. `/auth/reset-password` accepts a token and new password. `/docs/json` covers the custom endpoints and omits the Better Auth wildcard handler.
 - `/admin/users?page=1&limit=25` returns profile fields with a maximum page size of 100. `/email/send` allows five sends per admin per minute. Both require the admin role or a verified address on `ADMIN_EMAILS`. Better Auth's own admin plugin uses roles. Role admins can POST `{ "userId": "..." }` to `/auth/admin/ban-user` or `/auth/admin/unban-user`. Banning removes sessions and their refresh tokens. Unbanning requires a new login.
 
+### Try authenticated requests in OpenAPI
+
+Open `/docs` on the API origin and run `POST /auth/login`. The browser keeps the session cookie for `GET /auth/me` and other protected requests. For bearer authentication, copy the login response header `set-auth-token` into **Authorize → sessionBearer** without a prefix. Keep this credential private. The separate `accessToken` JWT cannot authenticate these routes. Production docs require an existing admin session.
+
 ## Deployment and observability
 
 Build the default Docker target for the unprivileged API runtime. Build `--target migrate` separately for a one-shot migration job with `DATABASE_URL`. The production runtime omits development tools. Local Compose defaults to development mode. In production set `NODE_ENV=production`, an HTTPS `AUTH_BASE_URL`, explicit CORS origins, a strong auth secret and a stable 32-byte hex or base64 encryption key. Protect the admin-only production documentation behind your normal access controls.

@@ -1,12 +1,14 @@
 import { cors } from "@elysiajs/cors";
 import { openapi } from "@elysiajs/openapi";
 import { APIError } from "better-auth/api";
+import { getCookies } from "better-auth/cookies";
 import { Elysia } from "elysia";
 import { appConfig } from "./config";
 import { clientAddress, clientHeader } from "./lib/client-address";
 import { limitRequests } from "./lib/request-limit";
 import { adminRouter } from "./modules/admin";
 import { authRouter } from "./modules/auth";
+import { authService } from "./modules/auth/service";
 import { emailRouter } from "./modules/email";
 import { systemRouter } from "./modules/system";
 import { docsGuard } from "./plugins/docs-guard";
@@ -42,6 +44,23 @@ export const createApp = () => {
 			openapi({
 				path: "/docs",
 				documentation: {
+					components: {
+						securitySchemes: {
+							sessionCookie: {
+								type: "apiKey",
+								in: "cookie",
+								name: getCookies(authService.options).sessionToken.name,
+								description:
+									"Sign in via POST /auth/login on this origin to set the browser cookie.",
+							},
+							sessionBearer: {
+								type: "http",
+								scheme: "bearer",
+								description:
+									"Paste the set-auth-token response header from POST /auth/login. The accessToken JWT is for external consumers.",
+							},
+						},
+					},
 					info: {
 						title: appConfig.appName,
 						description: "Starter Elysia service with OpenAPI documentation",

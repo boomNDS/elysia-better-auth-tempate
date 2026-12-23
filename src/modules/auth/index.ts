@@ -1,7 +1,7 @@
 import { Elysia } from "elysia";
 import { appConfig } from "../../config";
 import { prisma } from "../../lib/prisma";
-import { requireAccess } from "../../plugins/auth";
+import { protectedDocs, requireAccess } from "../../plugins/auth";
 import {
 	errorSchema,
 	protectedErrors,
@@ -182,6 +182,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 		},
 	)
 	.use(requireAccess("session"))
+	.guard(protectedDocs)
 	.post(
 		"/auth/change-password",
 		({ request, body }) => accountRequest(request, body),

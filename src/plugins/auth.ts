@@ -42,3 +42,9 @@ export const isAdmin = (user: AuthSession["user"] & { roles?: string[] }) => {
 		(user.emailVerified && appConfig.adminEmails.includes(user.email))
 	);
 };
+
+export const protectedDocs: {
+	detail: { security: Record<string, string[]>[] };
+} = {
+	detail: { security: [{ sessionCookie: [] }, { sessionBearer: [] }] },
+};
