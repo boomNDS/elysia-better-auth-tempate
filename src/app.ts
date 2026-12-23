@@ -11,7 +11,7 @@ import { authRouter } from "./routes/auth.routes";
 import { emailRouter } from "./routes/email.routes";
 import { systemRouter } from "./routes/system.routes";
 import { limitRequests } from "./services/request-limit";
-import { apiError } from "./utils/api-error";
+import { apiError, rateLimitError, retryAfter } from "./utils/api-error";
 import { docsGuard } from "./utils/docs-guard";
 import { securityHeaders } from "./utils/security";
 
@@ -68,11 +68,11 @@ export const createApp = () => {
 			rateLimit({
 				duration: rateLimitWindowMs,
 				max: rateLimitMax,
-				errorResponse: apiError(429, "RATE_LIMITED", "Too many requests"),
+				errorResponse: Response.json(rateLimitError, { status: 429 }),
 				countFailedRequest: false,
 			}),
 		)
-		.onRequest(async ({ request, server, set, status }) => {
+		.onRequest(async ({ request, server, set }) => {
 			if (request.method !== "POST") return;
 			const path = new URL(request.url).pathname;
 			if (!/^\/auth\/(signup|sign-up\/email)\/?$/.test(path)) return;
@@ -82,13 +82,7 @@ export const createApp = () => {
 				appConfig.signupRateLimitMax,
 				appConfig.signupRateLimitWindowMs,
 			);
-			if (retry) {
-				set.headers["retry-after"] = String(retry);
-				return status(429, {
-					code: "RATE_LIMITED",
-					message: "Too many requests",
-				});
-			}
+			if (retry) return retryAfter(set, retry);
 		})
 		.use(securityHeaders());
 

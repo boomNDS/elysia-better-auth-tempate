@@ -3,25 +3,20 @@ import { sendEmailSchema } from "../schemas/email";
 import { errorSchema, protectedErrors } from "../schemas/responses";
 import { sendWelcomeEmail } from "../services/email";
 import { limitRequests } from "../services/request-limit";
+import { retryAfter } from "../utils/api-error";
 import { requireAccess } from "../utils/auth";
 
 export const emailRouter = new Elysia({ name: "emailRoutes" })
 	.use(requireAccess("admin"))
 	.post(
 		"/email/send",
-		async ({ body, session, set, status }) => {
+		async ({ body, session, set }) => {
 			const limited = await limitRequests(
 				`welcome:${session.user.id}`,
 				5,
 				60000,
 			);
-			if (limited) {
-				set.headers["retry-after"] = String(limited);
-				return status(429, {
-					code: "RATE_LIMITED",
-					message: "Too many requests",
-				});
-			}
+			if (limited) return retryAfter(set, limited);
 			await sendWelcomeEmail(body.to, body.name);
 
 			return {
