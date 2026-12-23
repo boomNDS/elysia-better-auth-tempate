@@ -81,13 +81,15 @@ test.skipIf(!database)("signup, login and authenticated session", async () => {
 			name: "Test",
 		});
 		expect(signup.status).toBe(200);
-		expect(await signup.json()).toMatchObject({
+		const initial = (await signup.json()) as { refreshToken: string };
+		expect({ ...initial }).toMatchObject({
 			user: { email },
 			refreshToken: expect.any(String),
 		});
 		const login = await post("/auth/login", { email, password });
 		expect(login.status).toBe(200);
-		expect(await login.json()).toMatchObject({
+		const signedIn = (await login.json()) as { refreshToken: string };
+		expect({ ...signedIn }).toMatchObject({
 			accessToken: expect.any(String),
 		});
 		const cookie = login.headers
@@ -116,6 +118,39 @@ test.skipIf(!database)("signup, login and authenticated session", async () => {
 		]);
 		expect(me.status).toBe(200);
 		expect(await me.json()).toMatchObject({ session: { user: { email } } });
+		const refresh = (
+			path: string,
+			refreshToken: string,
+			sessionCookie = cookie,
+		) =>
+			request(path, {
+				method: "POST",
+				headers: { cookie: sessionCookie, "content-type": "application/json" },
+				body: JSON.stringify({ refreshToken }),
+			});
+		expect((await refresh("/auth/refresh", initial.refreshToken)).status).toBe(
+			401,
+		);
+		expect(
+			(await refresh("/auth/refresh/revoke", initial.refreshToken)).status,
+		).toBe(404);
+		const results = await Promise.all([
+			refresh("/auth/refresh", signedIn.refreshToken),
+			refresh("/auth/refresh", signedIn.refreshToken),
+		]);
+		expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+		expect(
+			(await request("/auth/logout", { method: "POST", headers: { cookie } }))
+				.status,
+		).toBe(200);
+		const originalCookie = signup.headers
+			.getSetCookie()
+			.map((v) => v.split(";")[0])
+			.join("; ");
+		expect(
+			(await refresh("/auth/refresh", initial.refreshToken, originalCookie))
+				.status,
+		).toBe(200);
 	} finally {
 		await prisma.user.deleteMany({ where: { email } });
 	}

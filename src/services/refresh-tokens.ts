@@ -1,13 +1,21 @@
 import { createHash } from "node:crypto";
 import { appConfig } from "../config";
 import { prisma } from "../lib/prisma";
+import type { AuthSession } from "../utils/auth";
 
 const MAX_ACTIVE_TOKENS = 5;
 
 const digestToken = (token: string) =>
 	createHash("sha256").update(token).digest("hex");
 
-export const createRefreshToken = async (userId: string) => {
+export const createRefreshToken = async (
+	userId: string,
+	sessionToken: string,
+) => {
+	const { id: sessionId } = await prisma.session.findUniqueOrThrow({
+		where: { token: sessionToken, userId },
+		select: { id: true },
+	});
 	const activeCount = await prisma.refreshToken.count({
 		where: {
 			userId,
@@ -21,6 +29,7 @@ export const createRefreshToken = async (userId: string) => {
 			where: {
 				userId,
 				revoked: false,
+				expiresAt: { gt: new Date() },
 			},
 			orderBy: { createdAt: "asc" },
 			take: 1,
@@ -44,6 +53,7 @@ export const createRefreshToken = async (userId: string) => {
 	await prisma.refreshToken.create({
 		data: {
 			userId,
+			sessionId,
 			tokenDigest,
 			tokenHash,
 			expiresAt: new Date(Date.now() + appConfig.refreshTtlMs),
@@ -55,7 +65,7 @@ export const createRefreshToken = async (userId: string) => {
 
 export const rotateRefreshToken = async (
 	currentToken: string,
-	userId?: string,
+	owner: AuthSession,
 ) => {
 	const digest = digestToken(currentToken);
 
@@ -64,7 +74,8 @@ export const rotateRefreshToken = async (
 			tokenDigest: digest,
 			expiresAt: { gt: new Date() },
 			revoked: false,
-			...(userId ? { userId } : {}),
+			userId: owner.user.id,
+			sessionId: owner.session.id,
 		},
 	});
 
@@ -80,22 +91,23 @@ export const rotateRefreshToken = async (
 		cost: 10,
 	});
 
-	await prisma.$transaction([
-		prisma.refreshToken.update({
-			where: { id: record.id },
+	return prisma.$transaction(async (tx) => {
+		const claimed = await tx.refreshToken.updateMany({
+			where: { id: record.id, revoked: false, expiresAt: { gt: new Date() } },
 			data: { revoked: true, lastUsedAt: new Date() },
-		}),
-		prisma.refreshToken.create({
+		});
+		if (!claimed.count) return null;
+		await tx.refreshToken.create({
 			data: {
-				userId: record.userId,
+				userId: owner.user.id,
+				sessionId: owner.session.id,
 				tokenDigest: newDigest,
 				tokenHash: newHash,
 				expiresAt: new Date(Date.now() + appConfig.refreshTtlMs),
 			},
-		}),
-	]);
-
-	return { newToken, record };
+		});
+		return newToken;
+	});
 };
 
 export const revokeAllRefreshTokens = async (userId: string) => {
@@ -105,18 +117,15 @@ export const revokeAllRefreshTokens = async (userId: string) => {
 	});
 };
 
-export const revokeRefreshToken = async (token: string) => {
-	const digest = digestToken(token);
-	const record = await prisma.refreshToken.findUnique({
-		where: { tokenDigest: digest },
-	});
-
-	if (!record) return false;
-
-	await prisma.refreshToken.update({
-		where: { id: record.id },
+export const revokeRefreshToken = async (token: string, owner: AuthSession) => {
+	const { count } = await prisma.refreshToken.updateMany({
+		where: {
+			tokenDigest: digestToken(token),
+			userId: owner.user.id,
+			sessionId: owner.session.id,
+			revoked: false,
+		},
 		data: { revoked: true, lastUsedAt: new Date() },
 	});
-
-	return true;
+	return count === 1;
 };

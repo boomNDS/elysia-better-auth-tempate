@@ -59,6 +59,7 @@ model Session {
   token     String   @unique
   ipAddress String?
   impersonatedBy String?
+  refreshTokens RefreshToken[]
   userAgent String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -90,6 +91,9 @@ model RateLimit {
 }
 
 model RefreshToken {
+  sessionId String?
+  session Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  @@index([sessionId])
   id         String   @id @default(cuid())
   tokenHash  String
   tokenDigest String  @unique

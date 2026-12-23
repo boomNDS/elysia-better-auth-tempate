@@ -18,7 +18,7 @@ import {
 	rotateRefreshToken,
 } from "../services/refresh-tokens";
 import { signAccessToken } from "../services/tokens";
-import { type AuthSession, requireSession } from "../utils/auth";
+import { requireSession } from "../utils/auth";
 import {
 	checkPasswordComplexity,
 	checkPwnedPassword,
@@ -103,7 +103,10 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 				return new Response("Email not verified", { status: 403 });
 			}
 
-			const refreshToken = await createRefreshToken(signInResult.user.id);
+			const refreshToken = await createRefreshToken(
+				signInResult.user.id,
+				signInResult.token,
+			);
 
 			await prisma.user.update({
 				where: { id: signInResult.user.id },
@@ -161,6 +164,11 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 				returnHeaders: true,
 			});
 
+			if (!response.token)
+				return {
+					message: "Check your email to verify your account.",
+					passwordRecommendations,
+				};
 			// Ensure role and set login timestamp (best-effort)
 			await prisma.user.updateMany({
 				where: { id: response.user.id },
@@ -169,7 +177,10 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 
 			set.headers = Object.fromEntries(headers);
 
-			const refreshToken = await createRefreshToken(response.user.id);
+			const refreshToken = await createRefreshToken(
+				response.user.id,
+				response.token,
+			);
 
 			// Generate JWT token using our custom signer (Better Auth JWT plugin doesn't return token in signUpEmail response)
 			const accessToken = await signAccessToken(
@@ -198,30 +209,16 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 	.use(requireSession())
 	.post(
 		"/auth/refresh",
-		async (ctx) => {
-			const { body } = ctx as typeof ctx & {
-				body: { refreshToken: string };
-				session: AuthSession;
-			};
-			const rotated = await rotateRefreshToken(body.refreshToken);
-
-			if (!rotated) {
+		async ({ body, session }) => {
+			const rotated = await rotateRefreshToken(body.refreshToken, session);
+			if (!rotated)
 				return new Response("Invalid refresh token", { status: 401 });
-			}
-
-			const user = await prisma.user.findUnique({
-				where: { id: rotated.record.userId },
-			});
-
-			if (!user) {
-				return new Response("User not found", { status: 404 });
-			}
-
+			const { user } = session;
 			const accessToken = await signAccessToken(user.id, user.email);
 
 			return {
 				accessToken,
-				refreshToken: rotated.newToken,
+				refreshToken: rotated,
 				user: {
 					id: user.id,
 					email: user.email,
@@ -239,8 +236,8 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 	)
 	.post(
 		"/auth/refresh/revoke",
-		async ({ body }) => {
-			const ok = await revokeRefreshToken(body.refreshToken);
+		async ({ body, session }) => {
+			const ok = await revokeRefreshToken(body.refreshToken, session);
 			if (!ok) return new Response("Invalid refresh token", { status: 404 });
 			return { success: true };
 		},
@@ -254,8 +251,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 	)
 	.get(
 		"/auth/me",
-		(ctx) => {
-			const { session } = ctx as typeof ctx & { session: AuthSession };
+		({ session }) => {
 			return { session };
 		},
 		{
@@ -267,8 +263,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 	)
 	.get(
 		"/auth/sessions",
-		async (ctx) => {
-			const { session, request } = ctx as typeof ctx & { session: AuthSession };
+		async ({ session, request }) => {
 			const sessions = await authService.api.listSessions({
 				headers: request.headers,
 			});
@@ -284,13 +279,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 	)
 	.post(
 		"/auth/logout",
-		async (ctx) => {
-			const { session, request, set } = ctx as typeof ctx & {
-				session: AuthSession;
-			};
-
-			await revokeAllRefreshTokens(session.user.id);
-
+		async ({ request, set }) => {
 			const { headers } = await authService.api.signOut({
 				headers: request.headers,
 				returnHeaders: true,
@@ -302,18 +291,14 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 		},
 		{
 			detail: {
-				summary: "Sign out and revoke refresh tokens",
+				summary: "Sign out the current session",
 				tags: ["auth"],
 			},
 		},
 	)
 	.post(
 		"/auth/logout-all",
-		async (ctx) => {
-			const { session, request, set } = ctx as typeof ctx & {
-				session: AuthSession;
-			};
-
+		async ({ session, request, set }) => {
 			await revokeAllRefreshTokens(session.user.id);
 
 			const { headers } = await authService.api.revokeSessions({
@@ -334,11 +319,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 	)
 	.post(
 		"/auth/session/revoke",
-		async (ctx) => {
-			const { request, set, session } = ctx as typeof ctx & {
-				session: AuthSession;
-			};
-
+		async ({ request, set, session }) => {
 			const { headers } = await authService.api.revokeSession({
 				headers: request.headers,
 				body: { token: session.session.token },
@@ -356,7 +337,6 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 			},
 		},
 	)
-	.use(requireSession())
 	.onError(({ error }) => {
 		if (error instanceof Error) {
 			appLogger.error(error.message, "Auth");
