@@ -48,5 +48,12 @@
 		"esbuild": "^0.28.2",
 		"prisma": "7.10.1",
 		"typescript": "7.1.2"
+	},
+	"overrides": {
+		"esbuild": "0.28.2",
+		"next": "16.5.3",
+		"domutils": "4.1.2",
+		"effect": "^3.22.1",
+		"mysql2": "3.27.0"
 	}
 }
