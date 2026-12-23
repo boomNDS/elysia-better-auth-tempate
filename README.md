@@ -61,7 +61,7 @@ Keep Elysia on 1.x with `elysia-rate-limit` 4.6.3. Version 5 targets Elysia 2.
 Keep the Prisma CLI, client and PostgreSQL adapter on matching versions.
 
 Before starting the upgraded app, apply the migration with `bunx prisma migrate deploy`.
-It adds nullable fields for Better Auth admin and JWT plugins. Keep your existing secrets so stored keys remain readable.
+The migrations add Better Auth plugin fields and bind refresh tokens to sessions. Pre-upgrade refresh tokens have no session ID and cannot be exchanged. Sign in again for a new pair. Keep your existing secrets so stored keys remain readable.
 
 Run `bun run lint`, `bun run check` and `bun test`. The signup and login test needs a dedicated PostgreSQL database. It writes test signing keys, so use a separate database from the application.
 
@@ -73,14 +73,24 @@ bun test
 
 ## Key Endpoints (prefix `/`)
 - Auth: `/auth/signup`, `/auth/login`, `/auth/refresh`, `/auth/refresh/revoke`, `/auth/logout`, `/auth/logout-all`, `/auth/session/revoke`, `/auth/sessions`, `/auth/me`
-- Admin: `/admin/users` (admin-only)
-- Email: `/email/send`
+- Admin: `/admin/users?page=1&limit=25` returns profile fields only. The maximum page size is 100.
+- Email: `/email/send` requires admin access and allows five sends per admin per minute.
 - System: `/health`
-- Docs: `/docs`
+- Docs: `/docs` and `/docs/json` require admin access in production.
+
+## Authentication and operations
+
+- Use the Better Auth session cookie for protected routes. The custom access JWT is for consumers that verify its issuer and audience. It does not replace the session cookie. Issued JWTs remain valid until they expire.
+- Send the refresh token with its original session. Rotation is single use. `/auth/logout` signs out the current session and `/auth/logout-all` revokes all sessions for the user.
+- `EMAIL_VERIFICATION_ENFORCE=true` enables verification emails and blocks sign-in until verification. Either email verification flag requires `RESEND_API_KEY`. Request a reset via `POST /auth/forgot-password` with an email address.
+- Signup limits apply across workers to both signup routes. PostgreSQL counts requests in fixed windows by peer IP. Behind a reverse proxy the peer may be shared. Set limits accordingly.
+- Production requires an HTTPS `AUTH_BASE_URL`, explicit CORS origins and non-example secrets. Use a 32-byte hex or base64 encryption key. Keep it stable across deployments.
+- SIGTERM and SIGINT stop worker replacement. Workers have seven seconds to drain requests and disconnect Prisma. The primary enforces an eight-second deadline.
+- CI runs `bun audit --audit-level=high`. Recheck dependency overrides when upgrading Prisma or React Email.
 
 ## Notes
 - Refresh tokens are hashed and SHA-256 digested with max 5 active per user.
-- Roles: Prisma `User.role` (default `user`); seed creates admin. Admin checks use `ADMIN_ROLE` and optional allowlist (`ADMIN_EMAILS`).
+- Roles: Prisma `User.role` (default `user`); seed creates admin. Admin checks use `ADMIN_ROLE` and optional verified-email allowlist (`ADMIN_EMAILS`). The Better Auth admin plugin itself uses roles.
 
 ## Contributing
 - Open to contributions and suggestions. Feel free to open issues or PRs.
