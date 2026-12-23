@@ -27,7 +27,6 @@
 		"dotenv": "^18.0.10",
 		"elysia": "^1.4.34",
 		"elysia-logger": "^0.5.2",
-		"elysia-rate-limit": "4.6.3",
 		"hibp": "^16.0.1",
 		"jose": "^6.3.1",
 		"pg": "^8.23.1",

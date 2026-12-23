@@ -1,6 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { type Prisma, PrismaClient } from "@prisma/client";
-import pg from "pg";
+
 import { appConfig } from "../config";
 import { decryptString, encryptString } from "../utils/encryption";
 
@@ -8,11 +8,6 @@ declare global {
 	// eslint-disable-next-line no-var
 	var __prisma: ReturnType<typeof createClient> | undefined;
 }
-
-// Prisma 7 requires driver adapters; use pg Pool + PrismaPg
-const pool = new pg.Pool({
-	connectionString: appConfig.databaseUrl,
-});
 
 const encryptedAccountFields = [
 	"accessToken",
@@ -44,7 +39,14 @@ type AccountTokenFields = {
 };
 
 const createClient = () => {
-	const baseClient = new PrismaClient({ adapter: new PrismaPg(pool) });
+	const baseClient = new PrismaClient({
+		adapter: new PrismaPg({
+			connectionString: appConfig.databaseUrl,
+			max: appConfig.dbPoolMax,
+			connectionTimeoutMillis: appConfig.dbConnectTimeoutMs,
+			idleTimeoutMillis: 30000,
+		}),
+	});
 
 	return baseClient.$extends({
 		query: {

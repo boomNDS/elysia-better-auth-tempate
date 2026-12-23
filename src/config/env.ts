@@ -67,6 +67,8 @@ export const envSchema = z
 			.transform((v) => v === "true"),
 		SIGNUP_RATE_LIMIT_WINDOW_MS: integer(),
 		SIGNUP_RATE_LIMIT_MAX: integer(),
+		DB_POOL_MAX: integer(1, 1000),
+		DB_CONNECT_TIMEOUT_MS: integer(1, 60000),
 		DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
 	})
 	.refine(

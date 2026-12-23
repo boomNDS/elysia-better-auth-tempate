@@ -29,6 +29,8 @@ export const appConfig = {
 	resendApiKey: env.RESEND_API_KEY,
 	emailFrom: env.EMAIL_FROM ?? "Buddy <no-reply@example.com>",
 	nodeEnv: env.NODE_ENV,
+	dbPoolMax: num(env.DB_POOL_MAX, 5),
+	dbConnectTimeoutMs: num(env.DB_CONNECT_TIMEOUT_MS, 3000),
 	databaseUrl: env.DATABASE_URL,
 	adminEmails: list(env.ADMIN_EMAILS, []),
 	adminRole: env.ADMIN_ROLE ?? "admin",

@@ -3,7 +3,7 @@ import { openapi } from "@elysiajs/openapi";
 import { APIError } from "better-auth/api";
 import { Elysia } from "elysia";
 import { logger } from "elysia-logger";
-import { rateLimit } from "elysia-rate-limit";
+
 import { appConfig } from "./config";
 import { appLogger } from "./lib/logger";
 import { limitRequests } from "./lib/request-limit";
@@ -13,7 +13,7 @@ import { emailRouter } from "./modules/email";
 import { systemRouter } from "./modules/system";
 import { docsGuard } from "./plugins/docs-guard";
 import { securityHeaders } from "./plugins/security";
-import { apiError, rateLimitError, retryAfter } from "./utils/api-error";
+import { apiError, retryAfter } from "./utils/api-error";
 
 const { corsOrigins, rateLimitMax, rateLimitWindowMs, logLevel } = appConfig;
 
@@ -64,27 +64,37 @@ export const createApp = () => {
 				credentials: true,
 			}),
 		)
-		.use(
-			rateLimit({
-				duration: rateLimitWindowMs,
-				max: rateLimitMax,
-				errorResponse: Response.json(rateLimitError, { status: 429 }),
-				countFailedRequest: false,
-			}),
-		)
+		.use(securityHeaders())
 		.onRequest(async ({ request, server, set }) => {
-			if (request.method !== "POST") return;
 			const path = new URL(request.url).pathname;
-			if (!/^\/auth\/(signup|sign-up\/email)\/?$/.test(path)) return;
+			if (
+				request.method === "OPTIONS" ||
+				path === "/health" ||
+				path === "/health/ready"
+			)
+				return;
 			const address = server?.requestIP(request)?.address ?? "unknown";
+			// In-process requests have no socket. Network requests share the same database quota across workers.
+			if (server) {
+				const delay = await limitRequests(
+					`global:${address}`,
+					rateLimitMax,
+					rateLimitWindowMs,
+				);
+				if (delay) return retryAfter(set, delay);
+			}
+			if (
+				request.method !== "POST" ||
+				!/^\/auth\/(signup|sign-up\/email)\/?$/.test(path)
+			)
+				return;
 			const retry = await limitRequests(
 				`signup:${address}`,
 				appConfig.signupRateLimitMax,
 				appConfig.signupRateLimitWindowMs,
 			);
 			if (retry) return retryAfter(set, retry);
-		})
-		.use(securityHeaders());
+		});
 
 	return app
 		.use(systemRouter)

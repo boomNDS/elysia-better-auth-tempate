@@ -409,3 +409,25 @@ test.skipIf(!database)(
 		}
 	},
 );
+
+test("readiness checks the application database while liveness stays independent", async () => {
+	const ready = await request("/health/ready");
+	expect(ready.status).toBe(database ? 200 : 503);
+	expect(await ready.json()).toEqual({
+		status: database ? "ready" : "unavailable",
+	});
+	expect((await request("/health")).status).toBe(200);
+});
+test.skipIf(!database)(
+	"shared counters admit only the configured number of concurrent requests",
+	async () => {
+		const { limitRequests } = await import("./lib/request-limit");
+		const key = crypto.randomUUID();
+		const results = await Promise.all(
+			Array.from({ length: 10 }, () => limitRequests(key, 3, 60000)),
+		);
+		expect(results.filter((v) => v === undefined)).toHaveLength(3);
+		const { prisma } = await import("./lib/prisma");
+		await prisma.rateLimit.deleteMany({ where: { key: { startsWith: key } } });
+	},
+);
