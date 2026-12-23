@@ -17,6 +17,7 @@ import {
 import { issueTokens, signAccessToken } from "../services/tokens";
 import { apiError } from "../utils/api-error";
 import { requireSession } from "../utils/auth";
+import { mergeAuthHeaders } from "../utils/auth-headers";
 import { passwordAdvice } from "../utils/passwords";
 
 export const authRouter = new Elysia({ name: "authRoutes" })
@@ -55,12 +56,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 				returnHeaders: true,
 			});
 
-			const responseHeaders: Record<string, string> = {};
-			headers.forEach((value, key) => {
-				responseHeaders[key] = value;
-			});
-			set.headers = responseHeaders;
-
+			mergeAuthHeaders(set.headers, headers);
 			return {
 				status: response.status,
 				passwordRecommendations,
@@ -84,7 +80,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 					returnHeaders: true,
 				});
 
-			set.headers = Object.fromEntries(headers);
+			mergeAuthHeaders(set.headers, headers);
 			return {
 				...(await issueTokens(signInResult.user, signInResult.token)),
 				user: signInResult.user,
@@ -112,12 +108,12 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 				returnHeaders: true,
 			});
 
+			mergeAuthHeaders(set.headers, headers);
 			if (!response.token)
 				return {
 					message: "Check your email to verify your account.",
 					passwordRecommendations,
 				};
-			set.headers = Object.fromEntries(headers);
 			return {
 				...response,
 				...(await issueTokens(response.user, response.token)),
@@ -215,7 +211,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 				returnHeaders: true,
 			});
 
-			set.headers = Object.fromEntries(headers);
+			mergeAuthHeaders(set.headers, headers);
 
 			return { success: true };
 		},
@@ -236,7 +232,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 				returnHeaders: true,
 			});
 
-			set.headers = Object.fromEntries(headers);
+			mergeAuthHeaders(set.headers, headers);
 
 			return { success: true };
 		},
@@ -256,7 +252,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 				returnHeaders: true,
 			});
 
-			set.headers = Object.fromEntries(headers.entries());
+			mergeAuthHeaders(set.headers, headers);
 
 			return { success: true };
 		},

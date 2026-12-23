@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 const database = process.env.TEST_DATABASE_URL;
 Object.assign(process.env, {
 	NODE_ENV: "test",
+	CORS_ORIGINS: "http://localhost",
 	ADMIN_EMAILS: "",
 	ADMIN_ROLE: "admin",
 	DATABASE_URL: database ?? "postgresql://localhost:1/unused",
@@ -58,7 +59,10 @@ test("anonymous callers cannot send email", async () => {
 		(
 			await request("/email/send", {
 				method: "POST",
-				headers: { "content-type": "application/json" },
+				headers: {
+					origin: "http://localhost",
+					"content-type": "application/json",
+				},
 				body: JSON.stringify({ to: "test@example.com" }),
 			})
 		).status,
@@ -72,7 +76,10 @@ test.skipIf(!database)("signup, login and authenticated session", async () => {
 	const post = (path: string, body: object) =>
 		request(path, {
 			method: "POST",
-			headers: { "content-type": "application/json" },
+			headers: {
+				origin: "http://localhost",
+				"content-type": "application/json",
+			},
 			body: JSON.stringify(body),
 		});
 	try {
@@ -104,6 +111,10 @@ test.skipIf(!database)("signup, login and authenticated session", async () => {
 		).toBe(200);
 		const login = await post("/auth/login", { email, password });
 		expect(login.status).toBe(200);
+		expect(login.headers.get("x-frame-options")).toBe("DENY");
+		expect(login.headers.get("access-control-allow-origin")).toBe(
+			"http://localhost",
+		);
 		const signedIn = (await login.json()) as { refreshToken: string };
 		expect({ ...signedIn }).toMatchObject({
 			accessToken: expect.any(String),
@@ -193,7 +204,10 @@ test.skipIf(!database)("signup paths share the same limit", async () => {
 		const post = (path: string) =>
 			request(path, {
 				method: "POST",
-				headers: { "content-type": "application/json" },
+				headers: {
+					origin: "http://localhost",
+					"content-type": "application/json",
+				},
 				body: "{}",
 			});
 		expect((await post("/auth/signup")).status).toBe(400);
@@ -221,7 +235,10 @@ test.skipIf(!database)(
 		const post = (path: string) =>
 			request(path, {
 				method: "POST",
-				headers: { "content-type": "application/json" },
+				headers: {
+					origin: "http://localhost",
+					"content-type": "application/json",
+				},
 				body: JSON.stringify({ email, password, name: "Test" }),
 			});
 		try {
@@ -271,4 +288,24 @@ test("production configuration validates origins, key format and limits", async 
 	]) {
 		expect(envSchema.safeParse({ ...valid, ...override }).success).toBe(false);
 	}
+});
+
+test("auth responses keep separate cookies", async () => {
+	const { Elysia } = await import("elysia");
+	const { mergeAuthHeaders } = await import("./utils/auth-headers");
+	const cookies = [
+		"session=abc; Path=/; HttpOnly",
+		"other=; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+	];
+	const fixture = new Elysia().get("/", ({ set }) => {
+		const headers = new Headers();
+		for (const cookie of cookies) headers.append("set-cookie", cookie);
+		mergeAuthHeaders(set.headers, headers);
+		return { ok: true };
+	});
+	expect(
+		(
+			await fixture.handle(new Request("http://localhost/"))
+		).headers.getSetCookie(),
+	).toEqual(cookies);
 });
