@@ -1,7 +1,5 @@
 import { Elysia } from "elysia";
 import { appConfig } from "../config";
-import { appLogger } from "../lib/logger";
-import { prisma } from "../lib/prisma";
 import {
 	forgotPasswordSchema,
 	loginSchema,
@@ -12,24 +10,27 @@ import {
 } from "../schemas/auth";
 import { authService } from "../services/auth";
 import {
-	createRefreshToken,
 	revokeAllRefreshTokens,
 	revokeRefreshToken,
 	rotateRefreshToken,
 } from "../services/refresh-tokens";
-import { signAccessToken } from "../services/tokens";
+import { issueTokens, signAccessToken } from "../services/tokens";
+import { apiError } from "../utils/api-error";
 import { requireSession } from "../utils/auth";
-import {
-	checkPasswordComplexity,
-	checkPwnedPassword,
-} from "../utils/passwords";
+import { passwordAdvice } from "../utils/passwords";
 
 export const authRouter = new Elysia({ name: "authRoutes" })
 	// Better Auth router passthrough (handles /auth/*)
-	.all("/auth/*", async ({ request }) => authService.handler(request))
+	.all("/auth/*", async ({ request }) => authService.handler(request), {
+		parse: "none",
+	})
 	.post(
 		"/auth/forgot-password",
-		async ({ request }) => authService.handler(request),
+		({ body, request }) =>
+			authService.api.requestPasswordReset({
+				body: { email: body.email },
+				headers: request.headers,
+			}),
 		{
 			body: forgotPasswordSchema,
 			detail: {
@@ -41,23 +42,10 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 	.post(
 		"/auth/reset-password",
 		async ({ body, request, set }) => {
-			const passwordRecommendations: string[] = [];
-			const complexity = checkPasswordComplexity(body.password);
-			if (!complexity.ok) {
-				passwordRecommendations.push(...complexity.errors);
-			}
-
-			if (appConfig.signupPwnedChecks) {
-				try {
-					const pwned = await checkPwnedPassword(body.password);
-					if (pwned.compromised) {
-						passwordRecommendations.push("avoid known breached passwords");
-					}
-				} catch {
-					// Best-effort recommendation only.
-				}
-			}
-
+			const passwordRecommendations = await passwordAdvice(
+				body.password,
+				appConfig.signupPwnedChecks,
+			);
 			const { response, headers } = await authService.api.resetPassword({
 				body: {
 					token: body.token,
@@ -96,36 +84,9 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 					returnHeaders: true,
 				});
 
-			if (
-				appConfig.emailVerificationEnforce &&
-				!signInResult.user.emailVerified
-			) {
-				return new Response("Email not verified", { status: 403 });
-			}
-
-			const refreshToken = await createRefreshToken(
-				signInResult.user.id,
-				signInResult.token,
-			);
-
-			await prisma.user.update({
-				where: { id: signInResult.user.id },
-				data: {
-					lastLoginAt: new Date(),
-				},
-			});
-
-			// Generate JWT token using our custom signer (Better Auth JWT plugin doesn't return token in signInEmail response)
-			const accessToken = await signAccessToken(
-				signInResult.user.id,
-				signInResult.user.email,
-			);
-
 			set.headers = Object.fromEntries(headers);
-
 			return {
-				accessToken,
-				refreshToken,
+				...(await issueTokens(signInResult.user, signInResult.token)),
 				user: signInResult.user,
 			};
 		},
@@ -141,23 +102,10 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 	.post(
 		"/auth/signup",
 		async ({ body, request, set }) => {
-			const passwordRecommendations: string[] = [];
-			const complexity = checkPasswordComplexity(body.password);
-			if (!complexity.ok) {
-				passwordRecommendations.push(...complexity.errors);
-			}
-
-			if (appConfig.signupPwnedChecks) {
-				try {
-					const pwned = await checkPwnedPassword(body.password);
-					if (pwned.compromised) {
-						passwordRecommendations.push("avoid known breached passwords");
-					}
-				} catch {
-					// Best-effort recommendation only.
-				}
-			}
-
+			const passwordRecommendations = await passwordAdvice(
+				body.password,
+				appConfig.signupPwnedChecks,
+			);
 			const { response, headers } = await authService.api.signUpEmail({
 				body,
 				headers: request.headers,
@@ -169,29 +117,10 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 					message: "Check your email to verify your account.",
 					passwordRecommendations,
 				};
-			// Ensure role and set login timestamp (best-effort)
-			await prisma.user.updateMany({
-				where: { id: response.user.id },
-				data: { role: "user", lastLoginAt: new Date() },
-			});
-
 			set.headers = Object.fromEntries(headers);
-
-			const refreshToken = await createRefreshToken(
-				response.user.id,
-				response.token,
-			);
-
-			// Generate JWT token using our custom signer (Better Auth JWT plugin doesn't return token in signUpEmail response)
-			const accessToken = await signAccessToken(
-				response.user.id,
-				response.user.email,
-			);
-
 			return {
 				...response,
-				accessToken,
-				refreshToken,
+				...(await issueTokens(response.user, response.token)),
 				passwordRecommendations,
 				message: appConfig.emailVerification
 					? "Verification email sent. Please verify before signing in."
@@ -212,7 +141,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 		async ({ body, session }) => {
 			const rotated = await rotateRefreshToken(body.refreshToken, session);
 			if (!rotated)
-				return new Response("Invalid refresh token", { status: 401 });
+				return apiError(401, "INVALID_REFRESH_TOKEN", "Invalid refresh token");
 			const { user } = session;
 			const accessToken = await signAccessToken(user.id, user.email);
 
@@ -238,7 +167,8 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 		"/auth/refresh/revoke",
 		async ({ body, session }) => {
 			const ok = await revokeRefreshToken(body.refreshToken, session);
-			if (!ok) return new Response("Invalid refresh token", { status: 404 });
+			if (!ok)
+				return apiError(404, "INVALID_REFRESH_TOKEN", "Invalid refresh token");
 			return { success: true };
 		},
 		{
@@ -336,9 +266,4 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 				tags: ["auth"],
 			},
 		},
-	)
-	.onError(({ error }) => {
-		if (error instanceof Error) {
-			appLogger.error(error.message, "Auth");
-		}
-	});
+	);

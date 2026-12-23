@@ -1,26 +1,32 @@
 import { Elysia } from "elysia";
 import { appConfig } from "../config";
 import { authService } from "../services/auth";
+import { apiError } from "./api-error";
 
 export type AuthSession = NonNullable<
 	Awaited<ReturnType<typeof authService.api.getSession>>
 >;
 
-export const requireSession = () =>
-	new Elysia().derive<{ session: AuthSession }, "scoped">(
-		{ as: "scoped" },
-		async ({ request }) => {
-			const session = await authService.api.getSession({
-				headers: request.headers,
-			});
+export const readSession = async (request: Request, admin = false) => {
+	const session = await authService.api.getSession({
+		headers: request.headers,
+	});
+	if (
+		!session ||
+		(appConfig.emailVerificationEnforce && !session.user.emailVerified)
+	)
+		throw apiError(401, "UNAUTHORIZED", "Unauthorized");
+	if (admin && !isAdmin(session.user))
+		throw apiError(403, "FORBIDDEN", "Forbidden");
+	return session;
+};
 
-			if (!session) {
-				throw new Response("Unauthorized", { status: 401 });
-			}
+export const requireSession = (admin = false) =>
+	new Elysia().derive({ as: "scoped" }, async ({ request }) => ({
+		session: await readSession(request, admin),
+	}));
 
-			return { session };
-		},
-	);
+export const requireAdmin = () => requireSession(true);
 
 export const isAdmin = (user: AuthSession["user"] & { roles?: string[] }) => {
 	const roles = user.roles ?? user.role;
@@ -32,16 +38,3 @@ export const isAdmin = (user: AuthSession["user"] & { roles?: string[] }) => {
 		(user.emailVerified && appConfig.adminEmails.includes(user.email))
 	);
 };
-
-export const requireAdmin = () =>
-	requireSession().derive<{ session: AuthSession }, "scoped">(
-		{ as: "scoped" },
-		(ctx) => {
-			const { session } = ctx;
-			if (!isAdmin(session.user)) {
-				throw new Response("Forbidden", { status: 403 });
-			}
-
-			return { session };
-		},
-	);

@@ -11,6 +11,7 @@ Object.assign(process.env, {
 	AUTH_BASE_URL: "http://localhost",
 	EMAIL_VERIFICATION: "false",
 	EMAIL_VERIFICATION_ENFORCE: "false",
+	SIGNUP_RATE_LIMIT_MAX: "5",
 	SIGNUP_PWNED_CHECKS: "false",
 	RESEND_API_KEY: "",
 });
@@ -86,6 +87,21 @@ test.skipIf(!database)("signup, login and authenticated session", async () => {
 			user: { email },
 			refreshToken: expect.any(String),
 		});
+		const denied = await post("/auth/login", {
+			email,
+			password: "incorrect-test-password",
+		});
+		expect(denied.status).toBe(401);
+		expect(await denied.json()).toMatchObject({
+			code: "INVALID_EMAIL_OR_PASSWORD",
+		});
+		expect(
+			(
+				await post("/auth/forgot-password", {
+					email: `${crypto.randomUUID()}@example.com`,
+				})
+			).status,
+		).toBe(200);
 		const login = await post("/auth/login", { email, password });
 		expect(login.status).toBe(200);
 		const signedIn = (await login.json()) as { refreshToken: string };
@@ -152,6 +168,70 @@ test.skipIf(!database)("signup, login and authenticated session", async () => {
 				.status,
 		).toBe(200);
 	} finally {
+		await prisma.rateLimit.deleteMany({
+			where: { key: { startsWith: "signup:unknown:" } },
+		});
 		await prisma.user.deleteMany({ where: { email } });
 	}
 });
+
+test.skipIf(!database)("signup paths share the same limit", async () => {
+	const { prisma } = await import("./lib/prisma");
+	const { appConfig } = await import("./config");
+	const previous = appConfig.signupRateLimitMax;
+	appConfig.signupRateLimitMax = 1;
+	try {
+		const post = (path: string) =>
+			request(path, {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: "{}",
+			});
+		expect((await post("/auth/signup")).status).toBe(400);
+		expect((await post("/auth/sign-up/email")).status).toBe(429);
+	} finally {
+		appConfig.signupRateLimitMax = previous;
+		await prisma.rateLimit.deleteMany({
+			where: { key: { startsWith: "signup:unknown:" } },
+		});
+	}
+});
+
+test.skipIf(!database)(
+	"verification blocks sessions and token issuance until verified",
+	async () => {
+		const { prisma } = await import("./lib/prisma");
+		const { authService } = await import("./services/auth");
+		const options = authService.options.emailAndPassword;
+		const previous = options.requireEmailVerification;
+		const email = `${crypto.randomUUID()}@example.com`;
+		const password = `Test-1!${crypto.randomUUID()}`;
+		const post = (path: string) =>
+			request(path, {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ email, password, name: "Test" }),
+			});
+		try {
+			options.requireEmailVerification = true;
+			const signup = await post("/auth/signup");
+			expect(signup.status).toBe(200);
+			expect(signup.headers.has("set-cookie")).toBe(false);
+			expect(await signup.json()).not.toHaveProperty("accessToken");
+			expect((await post("/auth/login")).status).toBe(403);
+			expect((await post("/auth/sign-in/email")).status).toBe(403);
+			expect(await prisma.session.count({ where: { user: { email } } })).toBe(
+				0,
+			);
+			expect(
+				await prisma.refreshToken.count({ where: { user: { email } } }),
+			).toBe(0);
+		} finally {
+			options.requireEmailVerification = previous;
+			await prisma.rateLimit.deleteMany({
+				where: { key: { startsWith: "signup:unknown:" } },
+			});
+			await prisma.user.deleteMany({ where: { email } });
+		}
+	},
+);

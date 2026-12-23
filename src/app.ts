@@ -1,6 +1,7 @@
 import { cors } from "@elysiajs/cors";
 import { cron } from "@elysiajs/cron";
 import { openapi } from "@elysiajs/openapi";
+import { APIError } from "better-auth/api";
 import { Elysia } from "elysia";
 import { logger } from "elysia-logger";
 import { rateLimit } from "elysia-rate-limit";
@@ -11,6 +12,8 @@ import { authRouter } from "./routes/auth.routes";
 import { emailRouter } from "./routes/email.routes";
 import { systemRouter } from "./routes/system.routes";
 import { runCleanup } from "./services/cleanup";
+import { limitRequests } from "./services/request-limit";
+import { apiError } from "./utils/api-error";
 import { docsGuard } from "./utils/docs-guard";
 import { securityHeaders } from "./utils/security";
 
@@ -22,6 +25,21 @@ if (appConfig.nodeEnv === "production" && corsOrigins.includes("*")) {
 
 export const createApp = () => {
 	const app = new Elysia({ name: "elysia-better-auth-tempate" })
+		.onError(({ error, code }) => {
+			if (error instanceof Response) return error;
+			if (error instanceof APIError && error.statusCode < 500)
+				return apiError(
+					error.statusCode,
+					error.body?.code ?? "AUTH_ERROR",
+					error.message,
+				);
+			if (code === "VALIDATION" || code === "PARSE")
+				return apiError(400, "INVALID_REQUEST", "Invalid request");
+			if (code === "NOT_FOUND")
+				return apiError(404, "NOT_FOUND", "Route not found");
+			appLogger.error(String(error), "Server");
+			return apiError(500, "INTERNAL_ERROR", "Internal server error");
+		})
 		.use(docsGuard())
 		.use(
 			openapi({
@@ -59,6 +77,17 @@ export const createApp = () => {
 				countFailedRequest: false,
 			}),
 		)
+		.onRequest(({ request, server }) => {
+			if (request.method !== "POST") return;
+			const path = new URL(request.url).pathname;
+			if (!/^\/auth\/(signup|sign-up\/email)\/?$/.test(path)) return;
+			const address = server?.requestIP(request)?.address ?? "unknown";
+			return limitRequests(
+				`signup:${address}`,
+				appConfig.signupRateLimitMax,
+				appConfig.signupRateLimitWindowMs,
+			);
+		})
 		.use(securityHeaders())
 		.use(
 			cron({

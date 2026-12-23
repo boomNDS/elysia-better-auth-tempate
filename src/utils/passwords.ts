@@ -34,3 +34,19 @@ export const checkPwnedPassword = async (password: string) => {
 		count,
 	};
 };
+
+export const passwordAdvice = async (
+	password: string,
+	checkBreaches: boolean,
+) => {
+	const { errors } = checkPasswordComplexity(password);
+	if (checkBreaches) {
+		try {
+			if ((await checkPwnedPassword(password)).compromised)
+				errors.push("avoid known breached passwords");
+		} catch {
+			// Recommendations remain available during a breach service outage.
+		}
+	}
+	return errors;
+};

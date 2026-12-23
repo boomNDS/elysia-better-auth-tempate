@@ -18,7 +18,8 @@ export const authService = betterAuth({
 	secret: AUTH_SECRET,
 	emailAndPassword: {
 		enabled: true,
-		requireEmailVerification: false,
+		minPasswordLength: appConfig.signupMinPasswordLength,
+		requireEmailVerification: appConfig.emailVerificationEnforce,
 		resetPasswordTokenExpiresIn: 60 * 30, // 30 minutes
 		revokeSessionsOnPasswordReset: true,
 		sendResetPassword: async ({ user, url, token }) => {
@@ -29,7 +30,6 @@ export const authService = betterAuth({
 		sendOnSignUp: appConfig.emailVerification,
 		sendOnSignIn: appConfig.emailVerification,
 		autoSignInAfterVerification: false,
-		requireEmailVerification: appConfig.emailVerificationEnforce,
 		sendVerificationEmail: appConfig.emailVerification
 			? async ({ user, url }) => {
 					await sendVerificationEmailLink(
@@ -59,21 +59,6 @@ export const authService = betterAuth({
 		transaction: true,
 		debugLogs: false,
 	}),
-	databaseHooks: {
-		user: {
-			create: {
-				after: async (user) => {
-					// Best-effort: Better Auth may create users inside a transaction.
-					// Using `update()` here can throw P2025 if this client can't see the uncommitted row yet.
-					// Also `role` already has a schema default; we only try to set lastLoginAt.
-					await prisma.user.updateMany({
-						where: { id: user.id },
-						data: { lastLoginAt: new Date() },
-					});
-				},
-			},
-		},
-	},
 	plugins: [
 		jwtPlugin({
 			jwt: {
