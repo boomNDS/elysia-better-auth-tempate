@@ -81,7 +81,11 @@ export const createApp = () => {
 		})
 		.use(securityHeaders());
 
-	app.use(systemRouter).use(authRouter).use(emailRouter).use(adminRouter);
-
-	return app;
+	return app
+		.use(systemRouter)
+		.use(authRouter)
+		.use(emailRouter)
+		.use(adminRouter);
 };
+
+export type App = ReturnType<typeof createApp>;
