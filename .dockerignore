@@ -1,0 +1,8 @@
+*
+!package.json
+!bun.lock
+!prisma/
+!prisma.config.ts
+!tsconfig.json
+!src/
+src/**/*.test.ts
