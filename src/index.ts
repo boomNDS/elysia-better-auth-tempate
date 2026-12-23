@@ -3,7 +3,7 @@ import os from "node:os";
 import process from "node:process";
 import { appConfig } from "./config";
 import { scheduleCleanup } from "./jobs/cleanup";
-import { appLogger } from "./lib/logger";
+import { appLogger, flushErrors } from "./lib/logger";
 import { prisma } from "./lib/prisma";
 import { startServer } from "./server";
 
@@ -42,10 +42,11 @@ if (cluster.isPrimary) {
 		try {
 			await stopCleanup();
 			await prisma.$disconnect();
-		} catch (error) {
+		} catch {
 			failed = true;
-			appLogger.error(String(error), "Cluster");
+			appLogger.error("Shutdown failed", "Cluster");
 		}
+		await flushErrors();
 		drained = true;
 		finish();
 	};

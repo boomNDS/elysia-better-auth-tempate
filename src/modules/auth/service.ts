@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { admin } from "better-auth/plugins/admin";
+import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import { bearer } from "better-auth/plugins/bearer";
 import { jwt as jwtPlugin } from "better-auth/plugins/jwt";
 
@@ -12,14 +13,11 @@ import {
 	sendVerificationEmailLink,
 } from "../email/service";
 
-const AUTH_SECRET = appConfig.jwtSecret;
-const ACCESS_TOKEN_TTL = appConfig.accessTtl;
-
 export const authService = betterAuth({
-	appName: "Buddy Auth",
+	appName: appConfig.appName,
 	basePath: appConfig.authBasePath,
 	baseURL: appConfig.authBaseUrl,
-	secret: AUTH_SECRET,
+	secret: appConfig.jwtSecret,
 	emailAndPassword: {
 		enabled: true,
 		password: {
@@ -60,7 +58,7 @@ export const authService = betterAuth({
 				name: "elysia_session",
 				attributes: {
 					httpOnly: true,
-					secure: process.env.NODE_ENV === "production",
+					secure: appConfig.nodeEnv === "production",
 					sameSite: "lax",
 					path: "/",
 				},
@@ -75,13 +73,14 @@ export const authService = betterAuth({
 	plugins: [
 		jwtPlugin({
 			jwt: {
-				expirationTime: ACCESS_TOKEN_TTL,
+				expirationTime: appConfig.accessTtl,
 				issuer: "elysia-auth",
 			},
 		}),
 		bearer({ requireSignature: false }),
 		admin({
 			adminRoles: appConfig.adminRole,
+			roles: { user: userAc, [appConfig.adminRole]: adminAc },
 		}),
 	],
 });

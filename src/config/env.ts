@@ -43,15 +43,65 @@ export const envSchema = z
 			.string()
 			.regex(/^[1-9]\d*(s|m|h|d|w|y)$/)
 			.optional(),
-		CORS_ORIGINS: z.string().optional(),
+		CORS_ORIGINS: z
+			.string()
+			.default("*")
+			.transform((v) => v.split(",").map((item) => item.trim()))
+			.pipe(
+				z.array(
+					z.union([
+						z.literal("*"),
+						z
+							.url({ protocol: /^https?$/ })
+							.refine(
+								(v) =>
+									URL.canParse(v) &&
+									new URL(v).origin === v &&
+									!v.includes("*"),
+							),
+					]),
+				),
+			),
 		RATE_LIMIT_WINDOW_MS: integer(),
 		RATE_LIMIT_MAX: integer(),
-		LOG_LEVEL: z.string().optional(),
+		APP_NAME: z
+			.string()
+			.trim()
+			.min(1)
+			.max(80)
+			.regex(/^[^<>\r\n]+$/)
+			.default("Elysia Starter"),
+		LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+		OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: z
+			.url({ protocol: /^https?$/ })
+			.optional(),
 		AUTH_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
 		RESEND_API_KEY: z.string().optional(),
-		EMAIL_FROM: z.string().optional(),
-		ADMIN_EMAILS: z.string().optional(),
-		ADMIN_ROLE: z.string().optional(),
+		EMAIL_FROM: z
+			.string()
+			.refine(
+				(value) =>
+					!/[\r\n]/.test(value) &&
+					z.email().safeParse(value.match(/<([^<>]+)>$/)?.[1] ?? value).success,
+				"Invalid sender",
+			)
+			.optional(),
+		ADMIN_EMAILS: z
+			.string()
+			.optional()
+			.transform(
+				(value) =>
+					value
+						?.split(",")
+						.map((s) => s.trim().toLowerCase())
+						.filter(Boolean) ?? [],
+			)
+			.pipe(z.array(z.email())),
+		ADMIN_ROLE: z
+			.string()
+			.regex(/^[a-z][a-z0-9_-]*$/)
+			.refine((v) => !["user", "constructor", "prototype"].includes(v))
+			.default("admin"),
 		EMAIL_VERIFICATION: z
 			.enum(["true", "false"])
 			.optional()
@@ -87,17 +137,7 @@ export const envSchema = z
 			ctx.addIssue({ code: "custom", message });
 		if (!data.AUTH_BASE_URL?.startsWith("https://"))
 			issue("Production requires an HTTPS AUTH_BASE_URL");
-		if (
-			!data.CORS_ORIGINS?.split(",").every((raw) => {
-				const origin = raw.trim();
-				return (
-					URL.canParse(origin) &&
-					new URL(origin).origin === origin &&
-					/^https?:\/\//.test(origin) &&
-					!origin.includes("*")
-				);
-			})
-		)
+		if (data.CORS_ORIGINS.includes("*"))
 			issue("Production requires explicit CORS origins");
 		if (
 			(data.JWT_SECRET || data.BETTER_AUTH_SECRET)?.startsWith("dev-secret-") ||

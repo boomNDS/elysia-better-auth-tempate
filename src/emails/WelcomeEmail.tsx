@@ -10,6 +10,7 @@ import {
 } from "@react-email/components";
 
 type WelcomeEmailProps = {
+	appName?: string;
 	name?: string;
 };
 
@@ -33,13 +34,16 @@ const textStyle = {
 	color: "#111827",
 };
 
-export const WelcomeEmail = ({ name }: WelcomeEmailProps) => {
+export const WelcomeEmail = ({
+	appName = "Elysia Starter",
+	name,
+}: WelcomeEmailProps) => {
 	const displayName = name ?? "there";
 
 	return (
 		<Html>
 			<Head />
-			<Preview>Welcome to Buddy</Preview>
+			<Preview>Welcome to {appName}</Preview>
 			<Body
 				style={{
 					backgroundColor: "#f9fafb",
@@ -52,14 +56,14 @@ export const WelcomeEmail = ({ name }: WelcomeEmailProps) => {
 					</Heading>
 					<Section>
 						<Text style={textStyle}>
-							We&apos;re excited to have you trying the Buddy backend starter.
-							This email was sent through Resend with React Email.
+							We&apos;re excited to have you trying {appName}. This email was
+							sent through Resend with React Email.
 						</Text>
 						<Text style={textStyle}>
 							If you have questions, just reply to this message and we&apos;ll
 							help you out.
 						</Text>
-						<Text style={textStyle}>– The Buddy Team</Text>
+						<Text style={textStyle}>– The {appName} Team</Text>
 					</Section>
 				</Container>
 			</Body>

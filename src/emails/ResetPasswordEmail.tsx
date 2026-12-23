@@ -11,6 +11,7 @@ import {
 } from "@react-email/components";
 
 type ResetPasswordEmailProps = {
+	appName?: string;
 	name?: string;
 	url?: string;
 	token: string;
@@ -37,6 +38,7 @@ const textStyle = {
 };
 
 export const ResetPasswordEmail = ({
+	appName = "Elysia Starter",
 	name,
 	url,
 	token,
@@ -46,7 +48,7 @@ export const ResetPasswordEmail = ({
 	return (
 		<Html>
 			<Head />
-			<Preview>Reset your Buddy password</Preview>
+			<Preview>Reset your {appName} password</Preview>
 			<Body
 				style={{
 					backgroundColor: "#f9fafb",
@@ -88,7 +90,7 @@ export const ResetPasswordEmail = ({
 								<a href={url}>{url}</a>
 							</Text>
 						) : null}
-						<Text style={textStyle}>– The Buddy Team</Text>
+						<Text style={textStyle}>– The {appName} Team</Text>
 					</Section>
 				</Container>
 			</Body>

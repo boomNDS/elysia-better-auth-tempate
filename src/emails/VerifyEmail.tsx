@@ -11,6 +11,7 @@ import {
 } from "@react-email/components";
 
 type VerifyEmailProps = {
+	appName?: string;
 	name?: string;
 	url: string;
 };
@@ -35,13 +36,17 @@ const textStyle = {
 	color: "#111827",
 };
 
-export const VerifyEmail = ({ name, url }: VerifyEmailProps) => {
+export const VerifyEmail = ({
+	appName = "Elysia Starter",
+	name,
+	url,
+}: VerifyEmailProps) => {
 	const displayName = name ?? "there";
 
 	return (
 		<Html>
 			<Head />
-			<Preview>Verify your email for Buddy</Preview>
+			<Preview>Verify your email for {appName}</Preview>
 			<Body
 				style={{
 					backgroundColor: "#f9fafb",
@@ -78,7 +83,7 @@ export const VerifyEmail = ({ name, url }: VerifyEmailProps) => {
 						<Text style={textStyle}>
 							If you didn&apos;t request this, you can safely ignore it.
 						</Text>
-						<Text style={textStyle}>– The Buddy Team</Text>
+						<Text style={textStyle}>– The {appName} Team</Text>
 					</Section>
 				</Container>
 			</Body>

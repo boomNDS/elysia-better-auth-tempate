@@ -17,7 +17,9 @@ export const sendWelcomeEmail = async (to: string, name?: string) => {
 		throw new Error("RESEND_API_KEY is not configured");
 	}
 
-	const html = await render(<WelcomeEmail name={name} />);
+	const html = await render(
+		<WelcomeEmail appName={appConfig.appName} name={name} />,
+	);
 
 	const { error } = await resend.emails.send({
 		from: emailFrom,
@@ -27,11 +29,11 @@ export const sendWelcomeEmail = async (to: string, name?: string) => {
 	});
 
 	if (error) {
-		appLogger.error(`Failed to send email: ${error.message}`, "Email");
+		appLogger.error("Email delivery failed", "Email");
 		throw new Error(error.message);
 	}
 
-	appLogger.log(`Sent welcome email to ${to}`, "Email");
+	appLogger.log("Sent welcome email", "Email");
 };
 
 export const sendVerificationEmailLink = async (
@@ -43,7 +45,9 @@ export const sendVerificationEmailLink = async (
 		throw new Error("RESEND_API_KEY is not configured");
 	}
 
-	const html = await render(<VerifyEmail name={name} url={url} />);
+	const html = await render(
+		<VerifyEmail appName={appConfig.appName} name={name} url={url} />,
+	);
 
 	const { error } = await resend.emails.send({
 		from: emailFrom,
@@ -53,14 +57,11 @@ export const sendVerificationEmailLink = async (
 	});
 
 	if (error) {
-		appLogger.error(
-			`Failed to send verification email: ${error.message}`,
-			"Email",
-		);
+		appLogger.error("Email delivery failed", "Email");
 		throw new Error(error.message);
 	}
 
-	appLogger.log(`Sent verification email to ${to}`, "Email");
+	appLogger.log("Sent verification email", "Email");
 };
 
 export const sendResetPasswordEmailLink = async (
@@ -78,7 +79,12 @@ export const sendResetPasswordEmailLink = async (
 	}
 
 	const html = await render(
-		<ResetPasswordEmail name={name} url={url} token={token} />,
+		<ResetPasswordEmail
+			appName={appConfig.appName}
+			name={name}
+			url={url}
+			token={token}
+		/>,
 	);
 
 	const { error } = await resend.emails.send({
@@ -89,12 +95,9 @@ export const sendResetPasswordEmailLink = async (
 	});
 
 	if (error) {
-		appLogger.error(
-			`Failed to send reset password email: ${error.message}`,
-			"Email",
-		);
+		appLogger.error("Email delivery failed", "Email");
 		throw new Error(error.message);
 	}
 
-	appLogger.log(`Sent reset password email to ${to}`, "Email");
+	appLogger.log("Sent reset password email", "Email");
 };

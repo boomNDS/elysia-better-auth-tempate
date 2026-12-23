@@ -10,8 +10,8 @@ async function cleanup() {
 			`cleanup done: refreshTokens=${result.refreshTokensDeleted}, sessions=${result.sessionsDeleted}, verifications=${result.verificationsDeleted}, rateLimits=${result.rateLimitsDeleted}`,
 			"Cleanup",
 		);
-	} catch (err) {
-		appLogger.error(`cleanup failed: ${err}`, "Cleanup");
+	} catch {
+		appLogger.error("Cleanup failed", "Cleanup");
 	}
 }
 
