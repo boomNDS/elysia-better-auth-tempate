@@ -2,24 +2,24 @@ import { Elysia } from "elysia";
 import { appConfig } from "../../config";
 import { requireAccess } from "../../plugins/auth";
 import {
-	currentSessionSchema,
 	errorSchema,
-	forgotResult,
-	loginResult,
 	protectedErrors,
-	refreshResult,
-	resetResult,
-	sessionsSchema,
-	signupResult,
 	successSchema,
 } from "../../schemas/responses";
 import { mergeAuthHeaders } from "./auth-headers";
 import {
+	currentSessionSchema,
 	forgotPasswordSchema,
+	forgotResult,
+	loginResult,
 	loginSchema,
+	refreshResult,
 	refreshSchema,
 	resetPasswordSchema,
+	resetResult,
 	revokeRefreshSchema,
+	sessionsSchema,
+	signupResult,
 	signupSchema,
 } from "./model";
 import { passwordAdvice } from "./passwords";

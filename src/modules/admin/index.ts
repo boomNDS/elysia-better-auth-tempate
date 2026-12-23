@@ -1,11 +1,8 @@
 import { Elysia, t } from "elysia";
 import { prisma } from "../../lib/prisma";
 import { requireAccess } from "../../plugins/auth";
-import {
-	errorSchema,
-	protectedErrors,
-	userListSchema,
-} from "../../schemas/responses";
+import { errorSchema, protectedErrors } from "../../schemas/responses";
+import { userListSchema } from "./model";
 
 export const adminRouter = new Elysia({ name: "adminRoutes" })
 	.use(requireAccess("admin"))
