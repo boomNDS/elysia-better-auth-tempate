@@ -96,7 +96,6 @@ model RefreshToken {
   session Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   @@index([sessionId])
   id         String   @id @default(cuid())
-  tokenHash  String
   tokenDigest String  @unique
   userId     String
   expiresAt  DateTime
@@ -107,7 +106,7 @@ model RefreshToken {
 
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
+  @@index([userId, revoked, createdAt, id])
   @@index([expiresAt])
   @@map("refresh_token")
 }
