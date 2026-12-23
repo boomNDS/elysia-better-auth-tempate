@@ -8,6 +8,10 @@ import {
 } from "../../schemas/responses";
 import { mergeAuthHeaders } from "./auth-headers";
 import {
+	changeEmailResult,
+	changeEmailSchema,
+	changePasswordResult,
+	changePasswordSchema,
 	currentSessionSchema,
 	forgotPasswordSchema,
 	forgotResult,
@@ -31,6 +35,20 @@ import {
 import { resetPage } from "./reset-page";
 import { authService } from "./service";
 import { issueTokens, signAccessToken } from "./tokens";
+
+// Keep Better Auth's HTTP origin checks, rate limits and cookie handling.
+function accountRequest(request: Request, body: object) {
+	const headers = new Headers(request.headers);
+	headers.delete("content-length");
+	headers.set("content-type", "application/json");
+	return authService.handler(
+		new Request(request.url, {
+			method: "POST",
+			headers,
+			body: JSON.stringify(body),
+		}),
+	);
+}
 
 export const authRouter = new Elysia({ name: "authRoutes" })
 	// Better Auth router passthrough (handles /auth/*)
@@ -163,6 +181,49 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 		},
 	)
 	.use(requireAccess("session"))
+	.post(
+		"/auth/change-password",
+		({ request, body }) => accountRequest(request, body),
+		{
+			body: changePasswordSchema,
+			response: {
+				200: changePasswordResult,
+				400: errorSchema,
+				...protectedErrors,
+			},
+			detail: {
+				summary: "Change password and optionally replace all sessions",
+				tags: ["auth"],
+			},
+		},
+	)
+	.post(
+		"/auth/change-email",
+		({ request, body, status }) => {
+			if (!authService.options.emailVerification.sendVerificationEmail)
+				return status(503, {
+					code: "EMAIL_UNAVAILABLE",
+					message: "Email delivery is not configured",
+				});
+			return accountRequest(request, {
+				newEmail: body.newEmail,
+				callbackURL: body.callbackURL ?? "/auth/email-verified",
+			});
+		},
+		{
+			body: changeEmailSchema,
+			response: {
+				200: changeEmailResult,
+				400: errorSchema,
+				503: errorSchema,
+				...protectedErrors,
+			},
+			detail: {
+				summary: "Verify a new email address before changing it",
+				tags: ["auth"],
+			},
+		},
+	)
 	.post(
 		"/auth/refresh",
 		async ({ body, session, status }) => {

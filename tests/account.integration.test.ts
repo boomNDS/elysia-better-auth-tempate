@@ -79,3 +79,64 @@ test.skipIf(!database)(
 		expect((await me(cookie)).status).toBe(200);
 	},
 );
+
+test.skipIf(!database)(
+	"password changes verify credentials and can replace all sessions",
+	async () => {
+		const { email, password, cookie, id } = await account();
+		const other = cookies(await post("login", { email, password }));
+		const body = {
+			currentPassword: password,
+			newPassword: crypto.randomUUID(),
+			revokeOtherSessions: true,
+		};
+		expect((await post("change-password", body)).status).toBe(401);
+		expect(
+			(
+				await post(
+					"change-password",
+					{ ...body, currentPassword: "incorrect" },
+					cookie,
+				)
+			).status,
+		).toBe(400);
+		const changed = await post("change-password", body, cookie);
+		expect(changed.status).toBe(200);
+		expect((await me(cookies(changed))).status).toBe(200);
+		expect((await me(other)).status).toBe(401);
+		expect(await prisma.refreshToken.count({ where: { userId: id } })).toBe(0);
+		expect((await post("login", { email, password })).status).toBe(401);
+		expect(
+			(await post("login", { email, password: body.newPassword })).status,
+		).toBe(200);
+	},
+);
+
+test.skipIf(!database)(
+	"change email requires delivery and proof of the new address",
+	async () => {
+		const { email, id, cookie } = await account();
+		const newEmail = `${crypto.randomUUID()}@example.com`;
+		const options = authService.options.emailVerification;
+		const change = () => post("change-email", { newEmail }, cookie);
+		expect((await change()).status).toBe(503);
+		let link = "";
+		try {
+			options.sendVerificationEmail = async ({ user, url }) => {
+				expect(user.email).toBe(newEmail);
+				link = url;
+			};
+			expect((await change()).status).toBe(200);
+			const read = () => prisma.user.findUniqueOrThrow({ where: { id } });
+			expect((await read()).email).toBe(email);
+			const url = new URL(link);
+			expect((await request(url.pathname + url.search)).status).toBe(302);
+			expect(await read()).toMatchObject({
+				email: newEmail,
+				emailVerified: true,
+			});
+		} finally {
+			options.sendVerificationEmail = undefined;
+		}
+	},
+);

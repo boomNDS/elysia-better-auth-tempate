@@ -80,3 +80,21 @@ export const forgotResult = t.Object({
 	status: t.Boolean(),
 	message: t.String(),
 });
+
+export const changePasswordSchema = t.Object({
+	currentPassword: t.String({ minLength: 1, maxLength: 128 }),
+	newPassword: t.String({
+		minLength: appConfig.signupMinPasswordLength,
+		maxLength: 128,
+	}),
+	revokeOtherSessions: t.Optional(t.Boolean()),
+});
+export const changeEmailSchema = t.Object({
+	newEmail: t.String({ format: "email" }),
+	callbackURL: t.Optional(t.String()),
+});
+export const changePasswordResult = t.Object({
+	token: nullableText,
+	user: userSchema,
+});
+export const changeEmailResult = t.Object({ status: t.Boolean() });

@@ -27,6 +27,6 @@ test("OpenAPI documents custom auth routes without the passthrough", async () =>
 	expect(paths["/admin/users"]).toHaveProperty("get.responses.403");
 	expect(
 		Object.keys(paths).filter((path) => path.startsWith("/auth/")),
-	).toHaveLength(11);
+	).toHaveLength(13);
 	expect(paths["/auth/*"]).toBeUndefined();
 });

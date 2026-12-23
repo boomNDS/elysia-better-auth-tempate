@@ -41,22 +41,26 @@ export const authService = betterAuth({
 			await sendResetPasswordEmailLink(user.email, link.href, token, user.name);
 		},
 	},
+	user: {
+		changeEmail: { enabled: true, updateEmailWithoutVerification: false },
+	},
 	emailVerification: {
 		sendOnSignUp: appConfig.emailVerification,
 		sendOnSignIn: appConfig.emailVerification,
 		autoSignInAfterVerification: false,
-		sendVerificationEmail: appConfig.emailVerification
-			? async ({ user, url }) => {
-					const link = new URL(url);
-					if (link.searchParams.get("callbackURL") === "/")
-						link.searchParams.set("callbackURL", "/auth/email-verified");
-					await sendVerificationEmailLink(
-						user.email,
-						link.href,
-						user.name ?? user.email,
-					);
-				}
-			: undefined,
+		sendVerificationEmail:
+			appConfig.emailVerification || appConfig.resendApiKey
+				? async ({ user, url }) => {
+						const link = new URL(url);
+						if (link.searchParams.get("callbackURL") === "/")
+							link.searchParams.set("callbackURL", "/auth/email-verified");
+						await sendVerificationEmailLink(
+							user.email,
+							link.href,
+							user.name ?? user.email,
+						);
+					}
+				: undefined,
 	},
 	advanced: {
 		ipAddress: { ipAddressHeaders: [clientHeader] },
