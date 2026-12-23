@@ -167,6 +167,15 @@ test.skipIf(!database)("signup, login and authenticated session", async () => {
 			(await refresh("/auth/refresh", initial.refreshToken, originalCookie))
 				.status,
 		).toBe(200);
+		const logoutAll = await request("/auth/logout-all", {
+			method: "POST",
+			headers: { cookie: originalCookie },
+		});
+		expect(logoutAll.status).toBe(200);
+		expect(await prisma.session.count({ where: { user: { email } } })).toBe(0);
+		expect(
+			await prisma.refreshToken.count({ where: { user: { email } } }),
+		).toBe(0);
 	} finally {
 		await prisma.rateLimit.deleteMany({
 			where: { key: { startsWith: "signup:unknown:" } },
@@ -188,7 +197,10 @@ test.skipIf(!database)("signup paths share the same limit", async () => {
 				body: "{}",
 			});
 		expect((await post("/auth/signup")).status).toBe(400);
-		expect((await post("/auth/sign-up/email")).status).toBe(429);
+		const blocked = await post("/auth/sign-up/email");
+		expect(blocked.status).toBe(429);
+		expect(await blocked.json()).toMatchObject({ code: "RATE_LIMITED" });
+		expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
 	} finally {
 		appConfig.signupRateLimitMax = previous;
 		await prisma.rateLimit.deleteMany({

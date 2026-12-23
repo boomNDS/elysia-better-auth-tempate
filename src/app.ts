@@ -69,7 +69,7 @@ export const createApp = () => {
 			rateLimit({
 				duration: rateLimitWindowMs,
 				max: rateLimitMax,
-				errorResponse: "Too many requests, slow down.",
+				errorResponse: apiError(429, "RATE_LIMITED", "Too many requests"),
 				countFailedRequest: false,
 			}),
 		)
