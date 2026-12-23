@@ -124,6 +124,9 @@ test.skipIf(!database)("signup, login and authenticated session", async () => {
 			.map((value) => value.split(";")[0])
 			.join("; ");
 		const me = await request("/auth/me", { headers: { cookie } });
+		const sessions = await request("/auth/sessions", { headers: { cookie } });
+		expect(sessions.status).toBe(200);
+		expect(await sessions.json()).toMatchObject({ viewer: { email } });
 		const admin = await request("/admin/users", { headers: { cookie } });
 		expect(admin.status).toBe(403);
 		await prisma.user.update({ where: { email }, data: { role: "admin" } });
@@ -318,7 +321,9 @@ test("OpenAPI documents custom auth routes without the passthrough", async () =>
 	const { paths } = (await (await request("/docs/json")).json()) as {
 		paths: Record<string, unknown>;
 	};
-	expect(paths["/auth/login"]).toHaveProperty("post");
+	expect(paths["/auth/login"]).toHaveProperty("post.responses.401");
+	expect(paths["/health"]).toHaveProperty("get.responses.200");
+	expect(paths["/admin/users"]).toHaveProperty("get.responses.403");
 	expect(
 		Object.keys(paths).filter((path) => path.startsWith("/auth/")),
 	).toHaveLength(11);

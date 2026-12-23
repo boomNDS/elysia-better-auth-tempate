@@ -1,5 +1,10 @@
 import { Elysia, t } from "elysia";
 import { prisma } from "../lib/prisma";
+import {
+	errorSchema,
+	protectedErrors,
+	userListSchema,
+} from "../schemas/responses";
 import { requireAdmin } from "../utils/auth";
 
 export const adminRouter = new Elysia({ name: "adminRoutes" })
@@ -29,6 +34,7 @@ export const adminRouter = new Elysia({ name: "adminRoutes" })
 				page: t.Integer({ minimum: 1, maximum: 1000000, default: 1 }),
 				limit: t.Integer({ minimum: 1, maximum: 100, default: 25 }),
 			}),
+			response: { 200: userListSchema, 400: errorSchema, ...protectedErrors },
 			detail: { tags: ["admin"], summary: "List user profiles" },
 		},
 	);

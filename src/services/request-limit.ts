@@ -1,5 +1,4 @@
 import { prisma } from "../lib/prisma";
-import { apiError } from "../utils/api-error";
 
 // Use PostgreSQL so workers share one counter per fixed window.
 export const limitRequests = async (
@@ -20,10 +19,5 @@ export const limitRequests = async (
 		select: { count: true },
 	});
 	if (count <= max) return;
-	const response = apiError(429, "RATE_LIMITED", "Too many requests");
-	response.headers.set(
-		"Retry-After",
-		String(Math.ceil(((bucket + 1) * windowMs - now) / 1000)),
-	);
-	return response;
+	return Math.ceil(((bucket + 1) * windowMs - now) / 1000);
 };

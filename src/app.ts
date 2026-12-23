@@ -27,6 +27,10 @@ export const createApp = () => {
 					error.body?.code ?? "AUTH_ERROR",
 					error.message,
 				);
+			if (code === "VALIDATION" && error.type === "response") {
+				appLogger.error("Unexpected response shape", "Server");
+				return apiError(500, "INTERNAL_ERROR", "Internal server error");
+			}
 			if (code === "VALIDATION" || code === "PARSE")
 				return apiError(400, "INVALID_REQUEST", "Invalid request");
 			if (code === "NOT_FOUND")
@@ -68,16 +72,23 @@ export const createApp = () => {
 				countFailedRequest: false,
 			}),
 		)
-		.onRequest(({ request, server }) => {
+		.onRequest(async ({ request, server, set, status }) => {
 			if (request.method !== "POST") return;
 			const path = new URL(request.url).pathname;
 			if (!/^\/auth\/(signup|sign-up\/email)\/?$/.test(path)) return;
 			const address = server?.requestIP(request)?.address ?? "unknown";
-			return limitRequests(
+			const retry = await limitRequests(
 				`signup:${address}`,
 				appConfig.signupRateLimitMax,
 				appConfig.signupRateLimitWindowMs,
 			);
+			if (retry) {
+				set.headers["retry-after"] = String(retry);
+				return status(429, {
+					code: "RATE_LIMITED",
+					message: "Too many requests",
+				});
+			}
 		})
 		.use(securityHeaders());
 

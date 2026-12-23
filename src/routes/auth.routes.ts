@@ -8,6 +8,18 @@ import {
 	revokeRefreshSchema,
 	signupSchema,
 } from "../schemas/auth";
+import {
+	currentSessionSchema,
+	errorSchema,
+	forgotResult,
+	loginResult,
+	protectedErrors,
+	refreshResult,
+	resetResult,
+	sessionsSchema,
+	signupResult,
+	successSchema,
+} from "../schemas/responses";
 import { authService } from "../services/auth";
 import {
 	revokeAllRefreshTokens,
@@ -15,7 +27,6 @@ import {
 	rotateRefreshToken,
 } from "../services/refresh-tokens";
 import { issueTokens, signAccessToken } from "../services/tokens";
-import { apiError } from "../utils/api-error";
 import { requireSession } from "../utils/auth";
 import { mergeAuthHeaders } from "../utils/auth-headers";
 import { passwordAdvice } from "../utils/passwords";
@@ -35,6 +46,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 			}),
 		{
 			body: forgotPasswordSchema,
+			response: { 200: forgotResult, 400: errorSchema },
 			detail: {
 				summary: "Request a password reset token (email sent if user exists)",
 				tags: ["auth"],
@@ -65,6 +77,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 		},
 		{
 			body: resetPasswordSchema,
+			response: { 200: resetResult, 400: errorSchema },
 			detail: {
 				summary: "Reset password with a valid reset token",
 				tags: ["auth"],
@@ -89,6 +102,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 		},
 		{
 			body: loginSchema,
+			response: { 200: loginResult, 400: errorSchema, ...protectedErrors },
 			detail: {
 				summary:
 					"Sign in with email/password (Better Auth) and issue refresh token",
@@ -126,6 +140,12 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 		},
 		{
 			body: signupSchema,
+			response: {
+				200: signupResult,
+				400: errorSchema,
+				422: errorSchema,
+				429: errorSchema,
+			},
 			detail: {
 				summary: "Sign up with email/password and set default user role",
 				tags: ["auth"],
@@ -135,10 +155,13 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 	.use(requireSession())
 	.post(
 		"/auth/refresh",
-		async ({ body, session }) => {
+		async ({ body, session, status }) => {
 			const rotated = await rotateRefreshToken(body.refreshToken, session);
 			if (!rotated)
-				return apiError(401, "INVALID_REFRESH_TOKEN", "Invalid refresh token");
+				return status(401, {
+					code: "INVALID_REFRESH_TOKEN",
+					message: "Invalid refresh token",
+				});
 			const { user } = session;
 			const accessToken = await signAccessToken(user.id, user.email);
 
@@ -154,6 +177,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 		},
 		{
 			body: refreshSchema,
+			response: { 200: refreshResult, 400: errorSchema, ...protectedErrors },
 			detail: {
 				summary: "Exchange refresh token for new access/refresh pair",
 				tags: ["auth"],
@@ -162,14 +186,23 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 	)
 	.post(
 		"/auth/refresh/revoke",
-		async ({ body, session }) => {
+		async ({ body, session, status }) => {
 			const ok = await revokeRefreshToken(body.refreshToken, session);
 			if (!ok)
-				return apiError(404, "INVALID_REFRESH_TOKEN", "Invalid refresh token");
+				return status(404, {
+					code: "INVALID_REFRESH_TOKEN",
+					message: "Invalid refresh token",
+				});
 			return { success: true };
 		},
 		{
 			body: revokeRefreshSchema,
+			response: {
+				200: successSchema,
+				400: errorSchema,
+				...protectedErrors,
+				404: errorSchema,
+			},
 			detail: {
 				summary: "Revoke a specific refresh token",
 				tags: ["auth"],
@@ -182,6 +215,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 			return { session };
 		},
 		{
+			response: { 200: currentSessionSchema, ...protectedErrors },
 			detail: {
 				summary: "Inspect current Better Auth session",
 				tags: ["auth"],
@@ -198,6 +232,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 			return { sessions, viewer: session.user };
 		},
 		{
+			response: { 200: sessionsSchema, ...protectedErrors },
 			detail: {
 				summary: "List active sessions for current user",
 				tags: ["auth"],
@@ -217,6 +252,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 			return { success: true };
 		},
 		{
+			response: { 200: successSchema, ...protectedErrors },
 			detail: {
 				summary: "Sign out the current session",
 				tags: ["auth"],
@@ -238,6 +274,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 			return { success: true };
 		},
 		{
+			response: { 200: successSchema, ...protectedErrors },
 			detail: {
 				summary: "Revoke all sessions and refresh tokens",
 				tags: ["auth"],
@@ -258,6 +295,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 			return { success: true };
 		},
 		{
+			response: { 200: successSchema, ...protectedErrors },
 			detail: {
 				summary: "Revoke current session",
 				tags: ["auth"],
