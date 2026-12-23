@@ -48,7 +48,7 @@
 		"@types/node": "^26.6.12",
 		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
-		"bun-types": "1.4.2",
+		"bun-types": "1.5.0",
 		"prisma": "7.10.1",
 		"react-email": "6.11.21",
 		"typescript": "7.1.2"
