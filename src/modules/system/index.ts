@@ -1,5 +1,5 @@
 import { Elysia, t } from "elysia";
-import { prisma } from "../../lib/prisma";
+import { databaseReady } from "./readiness";
 
 export const systemRouter = new Elysia({ name: "systemRoutes" })
 	.get(
@@ -25,7 +25,8 @@ export const systemRouter = new Elysia({ name: "systemRoutes" })
 		"/health/ready",
 		async ({ status }) => {
 			try {
-				await prisma.$queryRaw`SELECT id FROM "user" LIMIT 1`;
+				if (!(await databaseReady()))
+					return status(503, { status: "unavailable" as const });
 				return { status: "ready" as const };
 			} catch {
 				return status(503, { status: "unavailable" as const });

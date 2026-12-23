@@ -17,6 +17,7 @@ FROM base AS runtime
 ENV NODE_ENV=production
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY --from=migrate /app/node_modules/.prisma ./node_modules/.prisma
+COPY prisma/migrations ./prisma/migrations
 COPY tsconfig.json ./
 COPY src ./src
 USER bun
