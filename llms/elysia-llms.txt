@@ -27,7 +27,7 @@ Ergonomic Framework for Humans. TypeScript framework supercharged by Bun with En
 - [Reactive Cookie - ElysiaJS](https://elysiajs.com/patterns/cookie.md)
 - [Deploy to Production - ElysiaJS](https://elysiajs.com/patterns/deploy.md)
 - [Error Handling - ElysiaJS](https://elysiajs.com/patterns/error-handling.md)
-- [Extends Context - ElysiaJS](https://elysiajs.com/patterns/extends-context.md)
+- [Extend Context - ElysiaJS](https://elysiajs.com/patterns/extends-context.md)
 - [Fullstack Dev Server - ElysiaJS](https://elysiajs.com/patterns/fullstack-dev-server.md)
 - [Macro - ElysiaJS](https://elysiajs.com/patterns/macro.md)
 - [Mount - ElysiaJS](https://elysiajs.com/patterns/mount.md)
@@ -70,13 +70,6 @@ Ergonomic Framework for Humans. TypeScript framework supercharged by Bun with En
 - [Server Timing Plugin - ElysiaJS](https://elysiajs.com/plugins/server-timing.md)
 - [Static Plugin - ElysiaJS](https://elysiajs.com/plugins/static.md)
 
-### Comparison
-
-- [Migrate from Express - ElysiaJS](https://elysiajs.com/migrate/from-express.md)
-- [Migrate from Fastify - ElysiaJS](https://elysiajs.com/migrate/from-fastify.md)
-- [Migrate from Hono - ElysiaJS](https://elysiajs.com/migrate/from-hono.md)
-- [Migrate from tRPC - ElysiaJS](https://elysiajs.com/migrate/from-trpc.md)
-
 ### Integration
 
 - [Integration with AI SDK - ElysiaJS](https://elysiajs.com/integrations/ai-sdk.md)
@@ -96,10 +89,13 @@ Ergonomic Framework for Humans. TypeScript framework supercharged by Bun with En
 - [Integration with Tanstack Start - ElysiaJS](https://elysiajs.com/integrations/tanstack-start.md)
 - [Deploy Elysia on Vercel - ElysiaJS](https://elysiajs.com/integrations/vercel.md)
 
+### Internal
+
+- [JIT Compiler - ElysiaJS Internal](https://elysiajs.com/internal/jit-compiler.md)
+
 ### Other
 
 - [Cheat Sheet (Elysia by example) - ElysiaJS](https://elysiajs.com/integrations/cheat-sheet.md)
-- [Comparison with Other Frameworks](https://elysiajs.com/migrate.md)
 - [Cookie - Elysia Tutorial](https://elysiajs.com/tutorial/patterns/cookie.md)
 - [Eden Test - ElysiaJS](https://elysiajs.com/eden/test.md)
 - [Elysia Blog](https://elysiajs.com/illust.md)
