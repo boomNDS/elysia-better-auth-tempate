@@ -28,6 +28,7 @@ import {
 	revokeRefreshToken,
 	rotateRefreshToken,
 } from "./refresh-tokens";
+import { resetPage } from "./reset-page";
 import { authService } from "./service";
 import { issueTokens, signAccessToken } from "./tokens";
 
@@ -41,7 +42,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 		"/auth/forgot-password",
 		({ body, request }) =>
 			authService.api.requestPasswordReset({
-				body: { email: body.email },
+				body: { email: body.email, redirectTo: "/auth/reset-password" },
 				headers: request.headers,
 			}),
 		{
@@ -52,6 +53,15 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 				tags: ["auth"],
 			},
 		},
+	)
+	.get("/auth/reset-password", resetPage, { detail: { hide: true } })
+	.get(
+		"/auth/email-verified",
+		({ query, status }) =>
+			query.error
+				? status(400, "Verification failed. Request a new email.")
+				: "Email verified. You can now sign in.",
+		{ detail: { hide: true } },
 	)
 	.post(
 		"/auth/reset-password",
@@ -89,7 +99,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 		async ({ body, request, set }) => {
 			const { response: signInResult, headers } =
 				await authService.api.signInEmail({
-					body,
+					body: { ...body, callbackURL: "/auth/email-verified" },
 					headers: request.headers,
 					returnHeaders: true,
 				});
@@ -118,7 +128,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 				appConfig.signupPwnedChecks,
 			);
 			const { response, headers } = await authService.api.signUpEmail({
-				body,
+				body: { ...body, callbackURL: "/auth/email-verified" },
 				headers: request.headers,
 				returnHeaders: true,
 			});

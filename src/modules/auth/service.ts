@@ -35,7 +35,10 @@ export const authService = betterAuth({
 		resetPasswordTokenExpiresIn: 60 * 30, // 30 minutes
 		revokeSessionsOnPasswordReset: true,
 		sendResetPassword: async ({ user, url, token }) => {
-			await sendResetPasswordEmailLink(user.email, url, token, user.name);
+			const link = new URL(url);
+			if (!link.searchParams.get("callbackURL"))
+				link.searchParams.set("callbackURL", "/auth/reset-password");
+			await sendResetPasswordEmailLink(user.email, link.href, token, user.name);
 		},
 	},
 	emailVerification: {
@@ -44,9 +47,12 @@ export const authService = betterAuth({
 		autoSignInAfterVerification: false,
 		sendVerificationEmail: appConfig.emailVerification
 			? async ({ user, url }) => {
+					const link = new URL(url);
+					if (link.searchParams.get("callbackURL") === "/")
+						link.searchParams.set("callbackURL", "/auth/email-verified");
 					await sendVerificationEmailLink(
 						user.email,
-						url,
+						link.href,
 						user.name ?? user.email,
 					);
 				}

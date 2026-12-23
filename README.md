@@ -59,7 +59,7 @@ Back up the database and test the upgrade on a copy first. Stop old app processe
 
 - `/auth/signup` and `/auth/login` establish Better Auth sessions. Use the session cookie for protected routes. The custom access JWT is for consumers verifying its issuer and audience and stays valid until expiry.
 - `/auth/refresh` accepts a single-use token with its issuing session. At most five active refresh tokens are retained per user. `/auth/logout` signs out the current session and `/auth/logout-all` revokes all sessions.
-- `/auth/forgot-password` requests recovery. `/auth/reset-password` accepts a token and new password. `/docs/json` covers the custom endpoints and omits the Better Auth wildcard handler.
+- `/auth/forgot-password` sends a 30-minute link to the built-in reset form when Resend is configured. Verification links land on `/auth/email-verified`. Set `AUTH_BASE_URL` to the public API origin. `/auth/reset-password` accepts a token and new password. `/docs/json` covers the custom endpoints and omits the Better Auth wildcard handler.
 - `/admin/users?page=1&limit=25` returns profile fields with a maximum page size of 100. `/email/send` allows five sends per admin per minute. Both require the admin role or a verified address on `ADMIN_EMAILS`. Better Auth's own admin plugin uses roles.
 
 ## Deployment and observability
