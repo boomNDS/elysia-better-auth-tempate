@@ -313,3 +313,14 @@ test("auth responses keep separate cookies", async () => {
 test("app factories do not schedule background cleanup", () => {
 	expect(app.store).not.toHaveProperty("cron");
 });
+
+test("OpenAPI documents custom auth routes without the passthrough", async () => {
+	const { paths } = (await (await request("/docs/json")).json()) as {
+		paths: Record<string, unknown>;
+	};
+	expect(paths["/auth/login"]).toHaveProperty("post");
+	expect(
+		Object.keys(paths).filter((path) => path.startsWith("/auth/")),
+	).toHaveLength(11);
+	expect(paths["/auth/*"]).toBeUndefined();
+});

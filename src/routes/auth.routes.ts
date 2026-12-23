@@ -24,6 +24,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 	// Better Auth router passthrough (handles /auth/*)
 	.all("/auth/*", async ({ request }) => authService.handler(request), {
 		parse: "none",
+		detail: { hide: true },
 	})
 	.post(
 		"/auth/forgot-password",

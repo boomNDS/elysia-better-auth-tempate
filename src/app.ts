@@ -45,9 +45,6 @@ export const createApp = () => {
 						version: "1.0.0",
 					},
 				},
-				exclude: {
-					paths: ["/auth/*"],
-				},
 			}),
 		)
 		.use(
