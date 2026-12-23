@@ -13,10 +13,13 @@ Object.assign(process.env, {
 	EMAIL_VERIFICATION: "false",
 	EMAIL_VERIFICATION_ENFORCE: "false",
 	SIGNUP_RATE_LIMIT_MAX: "5",
+	SIGNUP_RATE_LIMIT_WINDOW_MS: "60000",
+	SIGNUP_MIN_PASSWORD_LENGTH: "8",
+	EMAIL_FROM: "test@example.test",
 	SIGNUP_PWNED_CHECKS: "false",
 	RESEND_API_KEY: "",
 });
-delete process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT;
+process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT = "";
 export const { createApp } = await import("../src/app");
 export const app = createApp();
 export const request = (path: string, init?: RequestInit) =>

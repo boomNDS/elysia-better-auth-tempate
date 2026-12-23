@@ -8,12 +8,18 @@
 		"check": "tsc --noEmit",
 		"format": "bunx biome format --write .",
 		"lint": "biome check .",
-		"prisma:generate": "bunx prisma generate",
-		"prisma:migrate": "bunx prisma migrate dev",
+		"prisma:generate": "bunx --bun prisma generate",
+		"prisma:migrate": "bunx --bun prisma migrate dev",
 		"prisma:studio": "bunx prisma studio",
-		"prisma:seed": "bunx prisma db seed",
+		"prisma:seed": "bunx --bun prisma db seed",
 		"email:dev": "email dev --dir src/emails --port 3001",
-		"test": "bun test"
+		"test": "bun test",
+		"setup": "bun scripts/setup.ts",
+		"test:integration": "bun scripts/integration.ts",
+		"db:migrate": "bunx --bun prisma migrate deploy",
+		"db:seed": "bun run prisma:seed",
+		"db:studio": "bun run prisma:studio",
+		"verify": "bun run lint && bun run check && bun test && bun audit --audit-level=high"
 	},
 	"dependencies": {
 		"@elysiajs/cors": "^1.4.3",
