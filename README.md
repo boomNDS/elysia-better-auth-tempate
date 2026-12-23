@@ -1,4 +1,4 @@
-# elysia-better-auth-tempate ![Bun](https://img.shields.io/badge/Bun-1.3.5-black?logo=bun&logoColor=white) ![Elysia](https://img.shields.io/badge/Elysia-1.4.19-blue) ![Biome](https://img.shields.io/badge/Biome-2.3.10-green)
+# elysia-better-auth-tempate ![Bun](https://img.shields.io/badge/Bun-1.4.2-black?logo=bun&logoColor=white) ![Elysia](https://img.shields.io/badge/Elysia-1.4.34-blue) ![Biome](https://img.shields.io/badge/Biome-2.6.12-green)
 
 Elysia boilerplate + Better Auth + Postgres DB.
 Starter Elysia/Bun backend with Better Auth, Prisma (Postgres), React Email/Resend, clustering, rate limiting, CORS, logging, OpenAPI docs, and admin/role enforcement.
@@ -44,16 +44,32 @@ flowchart LR
 - OpenAPI docs at `/docs`.
 
 ## Setup
-1. Install Bun 1.3.5+ (recommended via `asdf` with `.tool-versions`), then dependencies: `bun install`
+1. Install Bun 1.4.2+ (recommended via `asdf` with `.tool-versions`), then dependencies: `bun install --frozen-lockfile`
 2. Copy `.env.example` to `.env` and set:
    - Required: `DATABASE_URL`, `JWT_SECRET` (or `BETTER_AUTH_SECRET`, 32+ chars), `APP_ENCRYPTION_KEY` (32-byte base64/hex), `AUTH_BASE_URL`, `CORS_ORIGINS` (explicit origins in prod, not `*`).
    - Auth/Admin: `ADMIN_ROLE`, `ADMIN_EMAILS`, `EMAIL_VERIFICATION` (send), `EMAIL_VERIFICATION_ENFORCE` (block login until verified), `SIGNUP_MIN_PASSWORD_LENGTH`, `SIGNUP_PWNED_CHECKS`, `SIGNUP_RATE_LIMIT_WINDOW_MS`, `SIGNUP_RATE_LIMIT_MAX`.
    - Email: `RESEND_API_KEY`, `EMAIL_FROM` if using emails.
 3. Start Postgres: `docker compose up -d db`
-4. Migrate & seed: `DATABASE_URL=... bunx prisma migrate deploy && bunx prisma db seed` (Prisma 7 reads the URL from `prisma.config.ts` or env; `schema.prisma` no longer contains `url`).
-5. Generate Prisma client: `DATABASE_URL=... bun run prisma:generate`
+4. Generate the Prisma client with `bun run prisma:generate`.
+5. Run `bunx prisma migrate deploy`. For a new development database, run `bun run prisma:seed` to create the initial admin.
 6. Run: `bun --watch src/index.ts` (or `docker compose up --build`)
 7. Commits: follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0-beta.4/) for commit messages.
+
+## Upgrading and testing
+
+Keep Elysia on 1.x with `elysia-rate-limit` 4.6.3. Version 5 targets Elysia 2.
+Keep the Prisma CLI, client and PostgreSQL adapter on matching versions.
+
+Before starting the upgraded app, apply the migration with `bunx prisma migrate deploy`.
+It adds nullable fields for Better Auth admin and JWT plugins. Keep your existing secrets so stored keys remain readable.
+
+Run `bun run lint`, `bun run check` and `bun test`. The signup and login test needs a dedicated PostgreSQL database. It writes test signing keys, so use a separate database from the application.
+
+```sh
+export TEST_DATABASE_URL=postgresql://localhost/elysia_test
+DATABASE_URL="$TEST_DATABASE_URL" bunx prisma migrate deploy
+bun test
+```
 
 ## Key Endpoints (prefix `/`)
 - Auth: `/auth/signup`, `/auth/login`, `/auth/refresh`, `/auth/refresh/revoke`, `/auth/logout`, `/auth/logout-all`, `/auth/session/revoke`, `/auth/sessions`, `/auth/me`
