@@ -124,7 +124,7 @@ test.skipIf(!database)("signup, login and authenticated session", async () => {
 		).toBe(0);
 	} finally {
 		await prisma.rateLimit.deleteMany({
-			where: { key: { startsWith: "signup:unknown:" } },
+			where: { key: { equals: "signup:unknown" } },
 		});
 		await prisma.user.deleteMany({ where: { email } });
 	}

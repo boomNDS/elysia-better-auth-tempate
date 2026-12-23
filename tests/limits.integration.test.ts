@@ -24,7 +24,7 @@ test.skipIf(!database)("signup paths share the same limit", async () => {
 	} finally {
 		appConfig.signupRateLimitMax = previous;
 		await prisma.rateLimit.deleteMany({
-			where: { key: { startsWith: "signup:unknown:" } },
+			where: { key: { equals: "signup:unknown" } },
 		});
 	}
 });
@@ -40,5 +40,24 @@ test.skipIf(!database)(
 		expect(results.filter((v) => v === undefined)).toHaveLength(3);
 		const { prisma } = await import("../src/lib/prisma");
 		await prisma.rateLimit.deleteMany({ where: { key: { startsWith: key } } });
+	},
+);
+
+test.skipIf(!database)(
+	"a counter resets in place at the window boundary",
+	async () => {
+		const { limitRequests } = await import("../src/lib/request-limit");
+		const { prisma } = await import("../src/lib/prisma");
+		const key = crypto.randomUUID();
+		try {
+			expect(await limitRequests(key, 1, 1000, 1001)).toBeUndefined();
+			expect(await limitRequests(key, 1, 1000, 1999)).toBe(1);
+			expect(await limitRequests(key, 1, 1000, 2000)).toBeUndefined();
+			expect(
+				await prisma.rateLimit.count({ where: { key: { startsWith: key } } }),
+			).toBe(1);
+		} finally {
+			await prisma.rateLimit.deleteMany({ where: { key } });
+		}
 	},
 );

@@ -86,8 +86,8 @@ model Verification {
 model RateLimit {
   key         String @id
   count       Int
-  lastRequest Int
-  @@index([lastRequest])
+  expiresAt DateTime @db.Timestamptz(3)
+  @@index([expiresAt])
   @@map("rate_limit")
 }
 

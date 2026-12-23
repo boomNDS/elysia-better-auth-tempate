@@ -36,7 +36,7 @@ test.skipIf(!database)(
 		} finally {
 			options.requireEmailVerification = previous;
 			await prisma.rateLimit.deleteMany({
-				where: { key: { startsWith: "signup:unknown:" } },
+				where: { key: { equals: "signup:unknown" } },
 			});
 			await prisma.user.deleteMany({ where: { email } });
 		}
