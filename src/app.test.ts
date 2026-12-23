@@ -230,7 +230,7 @@ test.skipIf(!database)(
 	"verification blocks sessions and token issuance until verified",
 	async () => {
 		const { prisma } = await import("./lib/prisma");
-		const { authService } = await import("./services/auth");
+		const { authService } = await import("./modules/auth/service");
 		const options = authService.options.emailAndPassword;
 		const previous = options.requireEmailVerification;
 		const email = `${crypto.randomUUID()}@example.com`;
@@ -295,7 +295,7 @@ test("production configuration validates origins, key format and limits", async 
 
 test("auth responses keep separate cookies", async () => {
 	const { Elysia } = await import("elysia");
-	const { mergeAuthHeaders } = await import("./utils/auth-headers");
+	const { mergeAuthHeaders } = await import("./modules/auth/auth-headers");
 	const cookies = [
 		"session=abc; Path=/; HttpOnly",
 		"other=; Expires=Thu, 01 Jan 1970 00:00:00 GMT",

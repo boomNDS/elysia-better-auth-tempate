@@ -1,7 +1,7 @@
 import { Elysia } from "elysia";
 import { appConfig } from "../config";
-import { authService } from "../services/auth";
-import { apiError } from "./api-error";
+import { authService } from "../modules/auth/service";
+import { apiError } from "../utils/api-error";
 
 export type AuthSession = NonNullable<
 	Awaited<ReturnType<typeof authService.api.getSession>>

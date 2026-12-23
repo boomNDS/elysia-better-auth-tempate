@@ -1,13 +1,6 @@
 import { Elysia } from "elysia";
-import { appConfig } from "../config";
-import {
-	forgotPasswordSchema,
-	loginSchema,
-	refreshSchema,
-	resetPasswordSchema,
-	revokeRefreshSchema,
-	signupSchema,
-} from "../schemas/auth";
+import { appConfig } from "../../config";
+import { requireAccess } from "../../plugins/auth";
 import {
 	currentSessionSchema,
 	errorSchema,
@@ -19,17 +12,24 @@ import {
 	sessionsSchema,
 	signupResult,
 	successSchema,
-} from "../schemas/responses";
-import { authService } from "../services/auth";
+} from "../../schemas/responses";
+import { mergeAuthHeaders } from "./auth-headers";
+import {
+	forgotPasswordSchema,
+	loginSchema,
+	refreshSchema,
+	resetPasswordSchema,
+	revokeRefreshSchema,
+	signupSchema,
+} from "./model";
+import { passwordAdvice } from "./passwords";
 import {
 	revokeAllRefreshTokens,
 	revokeRefreshToken,
 	rotateRefreshToken,
-} from "../services/refresh-tokens";
-import { issueTokens, signAccessToken } from "../services/tokens";
-import { requireAccess } from "../utils/auth";
-import { mergeAuthHeaders } from "../utils/auth-headers";
-import { passwordAdvice } from "../utils/passwords";
+} from "./refresh-tokens";
+import { authService } from "./service";
+import { issueTokens, signAccessToken } from "./tokens";
 
 export const authRouter = new Elysia({ name: "authRoutes" })
 	// Better Auth router passthrough (handles /auth/*)

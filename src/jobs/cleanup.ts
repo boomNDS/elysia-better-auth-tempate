@@ -1,7 +1,7 @@
 import { cron } from "@elysiajs/cron";
 import { Elysia } from "elysia";
 import { appLogger } from "../lib/logger";
-import { runCleanup } from "../services/cleanup";
+import { runCleanup } from "./run-cleanup";
 
 async function cleanup() {
 	try {

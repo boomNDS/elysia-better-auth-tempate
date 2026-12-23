@@ -6,12 +6,13 @@ Starter Elysia/Bun backend with Better Auth, Prisma (Postgres), React Email/Rese
 ## Structure
 - `src/app.ts` – Elysia app factory (prefix `/`), middleware, routes.
 - `src/index.ts` – cluster bootstrap/startup.
-- `src/routes/` – route modules (`auth`, `admin`, `email`, `system`).
-- `src/services/` – auth, email, tokens, refresh-token helpers.
-- `src/schemas/` – request validation (Elysia `t.*`).
+- `src/modules/` – auth, admin, email and system routes, with feature-specific models and services.
+- `src/plugins/` – session and admin access, documentation guard and security headers.
+- `src/jobs/` – daily cleanup, scheduled by the cluster primary or standalone server.
+- `src/schemas/` – shared API response contracts.
 - `src/lib/` – Prisma client, logger.
 - `src/config/` – env parsing and normalized config.
-- `src/utils/` – security headers, docs guard, password checks.
+- `src/utils/` – shared error responses and encryption.
 - `prisma/` – Prisma schema, migrations, seed.
 
 ## Overview / Architecture
@@ -20,7 +21,7 @@ Starter Elysia/Bun backend with Better Auth, Prisma (Postgres), React Email/Rese
 - **Data**: Prisma/Postgres (users/accounts/sessions/refresh tokens). Seed creates an admin user.
 - **Email**: React Email templates with Resend sender.
 - **Logging**: `elysia-logger`; environment-driven levels.
-- **Routing**: API served under `/`; routes split by domain in `src/routes`.
+- **Routing**: API served under `/`; routes split by domain in `src/modules`.
 - **Prisma 7 config**: datasource URL lives in `prisma.config.ts` (not `schema.prisma`). Migrations require `DATABASE_URL`; runtime uses the Prisma Postgres adapter (`@prisma/adapter-pg`) with `pg` pool.
 
 ```mermaid
@@ -62,6 +63,8 @@ Keep the Prisma CLI, client and PostgreSQL adapter on matching versions.
 
 Before starting the upgraded app, apply the migration with `bunx prisma migrate deploy`.
 The migrations add Better Auth plugin fields and bind refresh tokens to sessions. Pre-upgrade refresh tokens have no session ID and cannot be exchanged. Sign in again for a new pair. Keep your existing secrets so stored keys remain readable.
+
+Import `App` as a type from `src/app.ts` for Eden clients. The OpenAPI document describes the custom routes and hides the Better Auth wildcard handler.
 
 Run `bun run lint`, `bun run check` and `bun test`. The signup and login test needs a dedicated PostgreSQL database. It writes test signing keys, so use a separate database from the application.
 

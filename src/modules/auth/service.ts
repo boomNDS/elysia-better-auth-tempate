@@ -4,9 +4,12 @@ import { admin } from "better-auth/plugins/admin";
 import { bearer } from "better-auth/plugins/bearer";
 import { jwt as jwtPlugin } from "better-auth/plugins/jwt";
 
-import { appConfig } from "../config";
-import { prisma } from "../lib/prisma";
-import { sendResetPasswordEmailLink, sendVerificationEmailLink } from "./email";
+import { appConfig } from "../../config";
+import { prisma } from "../../lib/prisma";
+import {
+	sendResetPasswordEmailLink,
+	sendVerificationEmailLink,
+} from "../email/service";
 
 const AUTH_SECRET = appConfig.jwtSecret;
 const ACCESS_TOKEN_TTL = appConfig.accessTtl;

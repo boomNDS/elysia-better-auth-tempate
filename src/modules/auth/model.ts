@@ -1,5 +1,5 @@
 import { t } from "elysia";
-import { appConfig } from "../config";
+import { appConfig } from "../../config";
 
 export const loginSchema = t.Object({
 	email: t.String({ format: "email" }),

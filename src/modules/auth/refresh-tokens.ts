@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { appConfig } from "../config";
-import { prisma } from "../lib/prisma";
-import type { AuthSession } from "../utils/auth";
+import { appConfig } from "../../config";
+import { prisma } from "../../lib/prisma";
+import type { AuthSession } from "../../plugins/auth";
 
 const MAX_ACTIVE_TOKENS = 5;
 

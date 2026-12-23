@@ -1,10 +1,10 @@
 import { Elysia, t } from "elysia";
-import { sendEmailSchema } from "../schemas/email";
-import { errorSchema, protectedErrors } from "../schemas/responses";
-import { sendWelcomeEmail } from "../services/email";
-import { limitRequests } from "../services/request-limit";
-import { retryAfter } from "../utils/api-error";
-import { requireAccess } from "../utils/auth";
+import { limitRequests } from "../../lib/request-limit";
+import { requireAccess } from "../../plugins/auth";
+import { errorSchema, protectedErrors } from "../../schemas/responses";
+import { retryAfter } from "../../utils/api-error";
+import { sendEmailSchema } from "./model";
+import { sendWelcomeEmail } from "./service";
 
 export const emailRouter = new Elysia({ name: "emailRoutes" })
 	.use(requireAccess("admin"))

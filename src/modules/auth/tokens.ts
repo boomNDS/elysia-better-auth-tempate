@@ -1,6 +1,6 @@
 import { SignJWT } from "jose";
-import { appConfig } from "../config";
-import { prisma } from "../lib/prisma";
+import { appConfig } from "../../config";
+import { prisma } from "../../lib/prisma";
 import { createRefreshToken } from "./refresh-tokens";
 
 const key = new TextEncoder().encode(appConfig.jwtSecret);

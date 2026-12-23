@@ -6,14 +6,14 @@ import { logger } from "elysia-logger";
 import { rateLimit } from "elysia-rate-limit";
 import { appConfig } from "./config";
 import { appLogger } from "./lib/logger";
-import { adminRouter } from "./routes/admin.routes";
-import { authRouter } from "./routes/auth.routes";
-import { emailRouter } from "./routes/email.routes";
-import { systemRouter } from "./routes/system.routes";
-import { limitRequests } from "./services/request-limit";
+import { limitRequests } from "./lib/request-limit";
+import { adminRouter } from "./modules/admin";
+import { authRouter } from "./modules/auth";
+import { emailRouter } from "./modules/email";
+import { systemRouter } from "./modules/system";
+import { docsGuard } from "./plugins/docs-guard";
+import { securityHeaders } from "./plugins/security";
 import { apiError, rateLimitError, retryAfter } from "./utils/api-error";
-import { docsGuard } from "./utils/docs-guard";
-import { securityHeaders } from "./utils/security";
 
 const { corsOrigins, rateLimitMax, rateLimitWindowMs, logLevel } = appConfig;
 

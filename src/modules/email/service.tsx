@@ -1,11 +1,11 @@
 import { render } from "@react-email/render";
 import { Resend } from "resend";
 
-import { appConfig } from "../config";
-import ResetPasswordEmail from "../emails/ResetPasswordEmail";
-import VerifyEmail from "../emails/VerifyEmail";
-import WelcomeEmail from "../emails/WelcomeEmail";
-import { appLogger } from "../lib/logger";
+import { appConfig } from "../../config";
+import ResetPasswordEmail from "../../emails/ResetPasswordEmail";
+import VerifyEmail from "../../emails/VerifyEmail";
+import WelcomeEmail from "../../emails/WelcomeEmail";
+import { appLogger } from "../../lib/logger";
 
 const resendApiKey = appConfig.resendApiKey;
 const emailFrom = appConfig.emailFrom;

@@ -1,4 +1,4 @@
-import { prisma } from "../lib/prisma";
+import { prisma } from "./prisma";
 
 // Use PostgreSQL so workers share one counter per fixed window.
 export const limitRequests = async (
