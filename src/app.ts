@@ -19,10 +19,6 @@ import { securityHeaders } from "./utils/security";
 
 const { corsOrigins, rateLimitMax, rateLimitWindowMs, logLevel } = appConfig;
 
-if (appConfig.nodeEnv === "production" && corsOrigins.includes("*")) {
-	throw new Error("CORS_ORIGINS must be set to explicit origins in production");
-}
-
 export const createApp = () => {
 	const app = new Elysia({ name: "elysia-better-auth-tempate" })
 		.onError(({ error, code }) => {

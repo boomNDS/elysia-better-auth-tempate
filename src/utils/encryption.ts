@@ -2,13 +2,10 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 import { appConfig } from "../config";
 
-const parseKey = (key: string) => {
-	if (key.length === 64) return Buffer.from(key, "hex");
-	if (key.length === 44 || key.length === 32) return Buffer.from(key, "base64");
-	return Buffer.from(key);
-};
-
-const key = parseKey(appConfig.encryptionKey);
+const key = Buffer.from(
+	appConfig.encryptionKey,
+	appConfig.encryptionKey.length === 64 ? "hex" : "base64",
+);
 
 const ALGO = "aes-256-gcm";
 const IV_LENGTH = 12; // recommended for GCM
