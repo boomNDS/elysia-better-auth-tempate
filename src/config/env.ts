@@ -74,6 +74,7 @@ export const envSchema = z
 		LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 		OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: z
 			.url({ protocol: /^https?$/ })
+			.or(z.literal(""))
 			.optional(),
 		AUTH_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
 		RESEND_API_KEY: z.string().optional(),
