@@ -18,7 +18,6 @@
 	"dependencies": {
 		"@elysiajs/cors": "^1.4.3",
 		"@elysiajs/cron": "^1.4.2",
-		"@elysiajs/jwt": "^1.4.2",
 		"@elysiajs/openapi": "^1.4.17",
 		"@prisma/adapter-pg": "7.10.1",
 		"@prisma/client": "7.10.1",
