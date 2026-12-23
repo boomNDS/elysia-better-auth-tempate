@@ -1,36 +1,34 @@
-import { Elysia } from "elysia";
-
+import { Elysia, t } from "elysia";
 import { prisma } from "../lib/prisma";
-import { type AuthSession, requireAdmin } from "../utils/auth";
+import { requireAdmin } from "../utils/auth";
 
 export const adminRouter = new Elysia({ name: "adminRoutes" })
 	.use(requireAdmin())
-	.guard(
-		{
-			detail: {
-				tags: ["admin"],
-			},
+	.get(
+		"/admin/users",
+		async ({ session, query: { page, limit } }) => {
+			const users = await prisma.user.findMany({
+				select: {
+					id: true,
+					email: true,
+					name: true,
+					emailVerified: true,
+					role: true,
+					banned: true,
+					createdAt: true,
+					lastLoginAt: true,
+				},
+				orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+				skip: (page - 1) * limit,
+				take: limit,
+			});
+			return { users, viewer: session.user, page, limit };
 		},
-		(app) =>
-			app.get(
-				"/admin/users",
-				async (ctx) => {
-					const { session } = ctx as typeof ctx & { session: AuthSession };
-					const users = await prisma.user.findMany({
-						include: {
-							accounts: true,
-							sessions: true,
-							refreshTokens: true,
-						},
-						orderBy: { createdAt: "desc" },
-					});
-
-					return { users, viewer: session.user };
-				},
-				{
-					detail: {
-						summary: "List users from Prisma for visibility",
-					},
-				},
-			),
+		{
+			query: t.Object({
+				page: t.Integer({ minimum: 1, maximum: 1000000, default: 1 }),
+				limit: t.Integer({ minimum: 1, maximum: 100, default: 25 }),
+			}),
+			detail: { tags: ["admin"], summary: "List user profiles" },
+		},
 	);

@@ -52,6 +52,18 @@ test("anonymous callers cannot read the current user", async () => {
 	expect((await request("/auth/me")).status).toBe(401);
 });
 
+test("anonymous callers cannot send email", async () => {
+	expect(
+		(
+			await request("/email/send", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ to: "test@example.com" }),
+			})
+		).status,
+	).toBe(401);
+});
+
 test.skipIf(!database)("signup, login and authenticated session", async () => {
 	const { prisma } = await import("./lib/prisma");
 	const email = `${crypto.randomUUID()}@example.com`;
@@ -85,6 +97,23 @@ test.skipIf(!database)("signup, login and authenticated session", async () => {
 		const me = await request("/auth/me", { headers: { cookie } });
 		const admin = await request("/admin/users", { headers: { cookie } });
 		expect(admin.status).toBe(403);
+		await prisma.user.update({ where: { email }, data: { role: "admin" } });
+		const listing = await request("/admin/users?limit=1", {
+			headers: { cookie },
+		});
+		expect(listing.status).toBe(200);
+		const { users } = (await listing.json()) as { users: object[] };
+		expect(users).toHaveLength(1);
+		expect(Object.keys(users[0]).sort()).toEqual([
+			"banned",
+			"createdAt",
+			"email",
+			"emailVerified",
+			"id",
+			"lastLoginAt",
+			"name",
+			"role",
+		]);
 		expect(me.status).toBe(200);
 		expect(await me.json()).toMatchObject({ session: { user: { email } } });
 	} finally {

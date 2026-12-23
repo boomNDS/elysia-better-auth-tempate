@@ -27,7 +27,10 @@ export const isAdmin = (user: AuthSession["user"] & { roles?: string[] }) => {
 	const hasRole = Array.isArray(roles)
 		? roles.includes(appConfig.adminRole)
 		: roles === appConfig.adminRole;
-	return hasRole || appConfig.adminEmails.includes(user.email);
+	return (
+		hasRole ||
+		(user.emailVerified && appConfig.adminEmails.includes(user.email))
+	);
 };
 
 export const requireAdmin = () =>

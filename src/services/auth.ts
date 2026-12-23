@@ -84,7 +84,6 @@ export const authService = betterAuth({
 		bearer({ requireSignature: false }),
 		admin({
 			adminRoles: appConfig.adminRole,
-			adminUserIds: appConfig.adminEmails,
 		}),
 	],
 });
