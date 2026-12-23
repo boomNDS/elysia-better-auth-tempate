@@ -7,7 +7,8 @@ export type AuthSession = NonNullable<
 	Awaited<ReturnType<typeof authService.api.getSession>>
 >;
 
-export const readSession = async (request: Request, admin = false) => {
+type Access = "session" | "admin";
+export const readSession = async (request: Request, access: Access) => {
 	const session = await authService.api.getSession({
 		headers: request.headers,
 	});
@@ -16,17 +17,15 @@ export const readSession = async (request: Request, admin = false) => {
 		(appConfig.emailVerificationEnforce && !session.user.emailVerified)
 	)
 		throw apiError(401, "UNAUTHORIZED", "Unauthorized");
-	if (admin && !isAdmin(session.user))
+	if (access === "admin" && !isAdmin(session.user))
 		throw apiError(403, "FORBIDDEN", "Forbidden");
 	return session;
 };
 
-export const requireSession = (admin = false) =>
-	new Elysia().derive({ as: "scoped" }, async ({ request }) => ({
-		session: await readSession(request, admin),
+export const requireAccess = (access: Access) =>
+	new Elysia().resolve({ as: "scoped" }, async ({ request }) => ({
+		session: await readSession(request, access),
 	}));
-
-export const requireAdmin = () => requireSession(true);
 
 export const isAdmin = (user: AuthSession["user"] & { roles?: string[] }) => {
 	const roles = user.roles ?? user.role;

@@ -27,7 +27,7 @@ import {
 	rotateRefreshToken,
 } from "../services/refresh-tokens";
 import { issueTokens, signAccessToken } from "../services/tokens";
-import { requireSession } from "../utils/auth";
+import { requireAccess } from "../utils/auth";
 import { mergeAuthHeaders } from "../utils/auth-headers";
 import { passwordAdvice } from "../utils/passwords";
 
@@ -152,7 +152,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 			},
 		},
 	)
-	.use(requireSession())
+	.use(requireAccess("session"))
 	.post(
 		"/auth/refresh",
 		async ({ body, session, status }) => {

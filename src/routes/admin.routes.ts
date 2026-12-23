@@ -5,10 +5,10 @@ import {
 	protectedErrors,
 	userListSchema,
 } from "../schemas/responses";
-import { requireAdmin } from "../utils/auth";
+import { requireAccess } from "../utils/auth";
 
 export const adminRouter = new Elysia({ name: "adminRoutes" })
-	.use(requireAdmin())
+	.use(requireAccess("admin"))
 	.get(
 		"/admin/users",
 		async ({ session, query: { page, limit } }) => {

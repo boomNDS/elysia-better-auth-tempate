@@ -10,7 +10,7 @@ export const docsGuard = () => {
 		async ({ request, route }) => {
 			if (route !== "/docs" && !route.startsWith("/docs/")) return;
 
-			await readSession(request, true);
+			await readSession(request, "admin");
 		},
 	);
 };

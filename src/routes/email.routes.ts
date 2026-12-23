@@ -3,10 +3,10 @@ import { sendEmailSchema } from "../schemas/email";
 import { errorSchema, protectedErrors } from "../schemas/responses";
 import { sendWelcomeEmail } from "../services/email";
 import { limitRequests } from "../services/request-limit";
-import { requireAdmin } from "../utils/auth";
+import { requireAccess } from "../utils/auth";
 
 export const emailRouter = new Elysia({ name: "emailRoutes" })
-	.use(requireAdmin())
+	.use(requireAccess("admin"))
 	.post(
 		"/email/send",
 		async ({ body, session, set, status }) => {
