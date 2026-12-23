@@ -1,0 +1,3 @@
+ALTER TABLE "user" ADD COLUMN "banReason" TEXT, ADD COLUMN "banExpires" TIMESTAMP(3);
+ALTER TABLE "session" ADD COLUMN "impersonatedBy" TEXT;
+ALTER TABLE "jwks" ADD COLUMN "expiresAt" TIMESTAMP(3), ADD COLUMN "alg" TEXT, ADD COLUMN "crv" TEXT;

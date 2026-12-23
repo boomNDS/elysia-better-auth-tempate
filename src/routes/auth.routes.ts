@@ -11,7 +11,6 @@ import {
 	signupSchema,
 } from "../schemas/auth";
 import { authService } from "../services/auth";
-import { sendVerificationEmailLink } from "../services/email";
 import {
 	createRefreshToken,
 	revokeAllRefreshTokens,
@@ -19,7 +18,7 @@ import {
 	rotateRefreshToken,
 } from "../services/refresh-tokens";
 import { signAccessToken } from "../services/tokens";
-import { AuthSession, requireSession } from "../utils/auth";
+import { type AuthSession, requireSession } from "../utils/auth";
 import {
 	checkPasswordComplexity,
 	checkPwnedPassword,
@@ -200,7 +199,7 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 	.post(
 		"/auth/refresh",
 		async (ctx) => {
-			const { body, session } = ctx as typeof ctx & {
+			const { body } = ctx as typeof ctx & {
 				body: { refreshToken: string };
 				session: AuthSession;
 			};

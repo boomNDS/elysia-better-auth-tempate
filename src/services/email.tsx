@@ -1,5 +1,4 @@
 import { render } from "@react-email/render";
-import React from "react";
 import { Resend } from "resend";
 
 import { appConfig } from "../config";

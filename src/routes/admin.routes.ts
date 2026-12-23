@@ -1,7 +1,7 @@
 import { Elysia } from "elysia";
 
 import { prisma } from "../lib/prisma";
-import { AuthSession, requireAdmin } from "../utils/auth";
+import { type AuthSession, requireAdmin } from "../utils/auth";
 
 export const adminRouter = new Elysia({ name: "adminRoutes" })
 	.use(requireAdmin())

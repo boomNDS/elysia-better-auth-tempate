@@ -1,3 +1,4 @@
+import type { LoggerOptions } from "elysia-logger";
 import { env } from "./env";
 
 const num = (val: string | undefined, fallback: number) => {
@@ -22,7 +23,7 @@ export const appConfig = {
 	corsOrigins: list(env.CORS_ORIGINS, ["*"]),
 	rateLimitWindowMs: num(env.RATE_LIMIT_WINDOW_MS, 60_000),
 	rateLimitMax: num(env.RATE_LIMIT_MAX, 100),
-	logLevel: (env.LOG_LEVEL ?? "info") as any,
+	logLevel: (env.LOG_LEVEL ?? "info") as LoggerOptions["level"],
 	authBasePath: "/auth",
 	authBaseUrl: env.AUTH_BASE_URL,
 	resendApiKey: env.RESEND_API_KEY,
