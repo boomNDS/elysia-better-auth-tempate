@@ -64,6 +64,13 @@ export const envSchema = z
 			),
 		RATE_LIMIT_WINDOW_MS: integer(),
 		RATE_LIMIT_MAX: integer(),
+		TRUSTED_PROXIES: z
+			.string()
+			.default("")
+			.transform((value) =>
+				value.trim() ? value.split(",").map((ip) => ip.trim()) : [],
+			)
+			.pipe(z.array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]))),
 		APP_NAME: z
 			.string()
 			.trim()

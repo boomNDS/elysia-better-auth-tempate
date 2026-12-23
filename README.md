@@ -68,7 +68,7 @@ Build the default Docker target for the unprivileged API runtime. Build `--targe
 
 - `GET /health` checks process liveness. `GET /health/ready` queries the user table and returns 503 if unavailable. Neither consumes the request quota.
 - Each worker and the cleanup process can use up to `DB_POOL_MAX` PostgreSQL connections (default 5). Budget for `(workers + 1) × DB_POOL_MAX` per replica plus migrations and operations. `DB_CONNECT_TIMEOUT_MS` defaults to 3000.
-- Global and signup limits are fixed windows shared through PostgreSQL. They count failed requests too. The peer address may be shared behind a reverse proxy. Untrusted forwarding headers are ignored.
+- Global and signup limits are fixed windows shared through PostgreSQL. They count failed requests too. By default only the socket address counts. Set `TRUSTED_PROXIES` to a comma-separated list of proxy IPs or CIDRs only if each proxy appends or overwrites `X-Forwarded-For` with its peer. The first untrusted address from the right identifies the client for limits and sessions.
 - JSON logs include a generated `X-Request-ID`, route, status and elapsed time. Configure `LOG_LEVEL` and optionally set `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` to an OTLP/HTTP JSON logs endpoint including `/v1/logs`. Error export is disabled by default and best effort. It sends selected metadata, excluding request bodies and raw exception text.
 - SIGINT and SIGTERM stop worker replacement. Workers have seven seconds to drain. The primary stops cleanup and enforces an eight-second deadline.
 

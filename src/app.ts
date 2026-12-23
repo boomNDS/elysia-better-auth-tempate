@@ -3,6 +3,7 @@ import { openapi } from "@elysiajs/openapi";
 import { APIError } from "better-auth/api";
 import { Elysia } from "elysia";
 import { appConfig } from "./config";
+import { clientAddress, clientHeader } from "./lib/client-address";
 import { limitRequests } from "./lib/request-limit";
 import { adminRouter } from "./modules/admin";
 import { authRouter } from "./modules/auth";
@@ -65,7 +66,13 @@ export const createApp = () => {
 				path === "/health/ready"
 			)
 				return;
-			const address = server?.requestIP(request)?.address ?? "unknown";
+			const address =
+				clientAddress(
+					server?.requestIP(request)?.address,
+					request.headers.get("x-forwarded-for"),
+				) ?? "unknown";
+			request.headers.delete(clientHeader);
+			if (address !== "unknown") request.headers.set(clientHeader, address);
 			// In-process requests have no socket. Network requests share the same database quota across workers.
 			if (server) {
 				const delay = await limitRequests(

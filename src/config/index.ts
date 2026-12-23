@@ -15,6 +15,7 @@ export const appConfig = {
 	// Refresh token lifetime (default 30 days)
 	refreshTtlMs: num(env.REFRESH_TOKEN_TTL_MS, 1000 * 60 * 60 * 24 * 30),
 	accessTtl: env.JWT_EXPIRATION ?? "15m",
+	trustedProxies: env.TRUSTED_PROXIES,
 	corsOrigins: env.CORS_ORIGINS,
 	rateLimitWindowMs: num(env.RATE_LIMIT_WINDOW_MS, 60_000),
 	rateLimitMax: num(env.RATE_LIMIT_MAX, 100),

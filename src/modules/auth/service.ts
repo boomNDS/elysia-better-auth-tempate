@@ -7,6 +7,7 @@ import { bearer } from "better-auth/plugins/bearer";
 import { jwt as jwtPlugin } from "better-auth/plugins/jwt";
 
 import { appConfig } from "../../config";
+import { clientHeader } from "../../lib/client-address";
 import { prisma } from "../../lib/prisma";
 import {
 	sendResetPasswordEmailLink,
@@ -52,6 +53,7 @@ export const authService = betterAuth({
 			: undefined,
 	},
 	advanced: {
+		ipAddress: { ipAddressHeaders: [clientHeader] },
 		cookiePrefix: "elysia",
 		cookies: {
 			session_token: {
