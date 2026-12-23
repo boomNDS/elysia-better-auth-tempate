@@ -23,23 +23,28 @@ export const startServer = (p = port) => {
 		);
 	});
 
+	let stopping = false;
 	const shutdown = async (signal: string) => {
+		if (stopping) return;
+		stopping = true;
+		let failed = false;
+		setTimeout(() => process.exit(1), 7000).unref();
 		appLogger.warn(`Received ${signal}, shutting down gracefully`, "Server");
 		try {
-			if (typeof server?.stop === "function") {
-				await server.stop();
-			}
+			await server.stop(false);
 		} catch (err) {
+			failed = true;
 			appLogger.error(`Error stopping server: ${err}`, "Server");
 		}
 
 		try {
 			await prisma.$disconnect();
 		} catch (err) {
+			failed = true;
 			appLogger.error(`Error disconnecting Prisma: ${err}`, "Server");
 		}
 
-		process.exit(0);
+		process.exit(failed ? 1 : 0);
 	};
 
 	for (const signal of ["SIGINT", "SIGTERM"]) {
