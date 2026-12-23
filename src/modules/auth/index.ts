@@ -1,5 +1,6 @@
 import { Elysia } from "elysia";
 import { appConfig } from "../../config";
+import { prisma } from "../../lib/prisma";
 import { requireAccess } from "../../plugins/auth";
 import {
 	errorSchema,
@@ -300,12 +301,36 @@ export const authRouter = new Elysia({ name: "authRoutes" })
 				headers: request.headers,
 			});
 
-			return { sessions, viewer: session.user };
+			return {
+				sessions: sessions.map(({ token: _, ...device }) => device),
+				viewer: session.user,
+			};
 		},
 		{
 			response: { 200: sessionsSchema, ...protectedErrors },
 			detail: {
 				summary: "List active sessions for current user",
+				tags: ["auth"],
+			},
+		},
+	)
+	.delete(
+		"/auth/sessions/:id",
+		async ({ session, params, status }) => {
+			const { count } = await prisma.session.deleteMany({
+				where: { id: params.id, userId: session.user.id },
+			});
+			if (!count)
+				return status(404, {
+					code: "SESSION_NOT_FOUND",
+					message: "Session not found",
+				});
+			return { success: true };
+		},
+		{
+			response: { 200: successSchema, 404: errorSchema, ...protectedErrors },
+			detail: {
+				summary: "Revoke one of your device sessions by ID",
 				tags: ["auth"],
 			},
 		},

@@ -140,3 +140,32 @@ test.skipIf(!database)(
 		}
 	},
 );
+
+test.skipIf(!database)(
+	"revoke one device by ID within the current account",
+	async () => {
+		const { cookie, email, password } = await account();
+		const second = cookies(await post("login", { email, password }));
+		const stranger = await account();
+		const { sessions } = (await (
+			await request("/auth/sessions", { headers: { cookie } })
+		).json()) as { sessions: { id: string }[] };
+		expect(sessions).toHaveLength(2);
+		for (const device of sessions) expect(device).not.toHaveProperty("token");
+		const { session } = (await (await me(second)).json()) as {
+			session: { session: { id: string } };
+		};
+		const sessionId = session.session.id;
+		const revoke = (cookie: string) =>
+			request(`/auth/sessions/${sessionId}`, {
+				method: "DELETE",
+				headers: { cookie },
+			});
+		expect((await revoke(stranger.cookie)).status).toBe(404);
+		expect((await me(second)).status).toBe(200);
+		expect((await revoke(cookie)).status).toBe(200);
+		expect((await me(second)).status).toBe(401);
+		expect((await me(cookie)).status).toBe(200);
+		expect(await prisma.refreshToken.count({ where: { sessionId } })).toBe(0);
+	},
+);

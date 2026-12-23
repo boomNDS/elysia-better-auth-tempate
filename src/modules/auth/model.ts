@@ -58,7 +58,7 @@ export const currentSessionSchema = t.Object({
 	session: t.Object({ session, user: userSchema }),
 });
 export const sessionsSchema = t.Object({
-	sessions: t.Array(session),
+	sessions: t.Array(t.Omit(session, ["token"])),
 	viewer: userSchema,
 });
 const tokens = { accessToken: t.String(), refreshToken: t.String() };
