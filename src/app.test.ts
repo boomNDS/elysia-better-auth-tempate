@@ -309,3 +309,7 @@ test("auth responses keep separate cookies", async () => {
 		).headers.getSetCookie(),
 	).toEqual(cookies);
 });
+
+test("app factories do not schedule background cleanup", () => {
+	expect(app.store).not.toHaveProperty("cron");
+});

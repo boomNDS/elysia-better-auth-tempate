@@ -1,5 +1,6 @@
 import { createApp } from "./app";
 import { appConfig } from "./config";
+import { scheduleCleanup } from "./jobs/cleanup";
 import { appLogger } from "./lib/logger";
 import { prisma } from "./lib/prisma";
 
@@ -7,6 +8,7 @@ const { port } = appConfig;
 
 export const startServer = (p = port) => {
 	const app = createApp();
+	const stopCleanup = import.meta.main ? scheduleCleanup() : undefined;
 
 	const server = app.listen(p, ({ hostname, port: boundPort }) => {
 		appLogger.log(
@@ -31,7 +33,7 @@ export const startServer = (p = port) => {
 		setTimeout(() => process.exit(1), 7000).unref();
 		appLogger.warn(`Received ${signal}, shutting down gracefully`, "Server");
 		try {
-			await server.stop(false);
+			await Promise.all([server.stop(false), stopCleanup?.()]);
 		} catch (err) {
 			failed = true;
 			appLogger.error(`Error stopping server: ${err}`, "Server");

@@ -2,7 +2,9 @@ import cluster, { type Worker } from "node:cluster";
 import os from "node:os";
 import process from "node:process";
 import { appConfig } from "./config";
+import { scheduleCleanup } from "./jobs/cleanup";
 import { appLogger } from "./lib/logger";
+import { prisma } from "./lib/prisma";
 import { startServer } from "./server";
 
 const workers =
@@ -15,6 +17,7 @@ if (cluster.isPrimary) {
 		"Cluster",
 	);
 
+	const stopCleanup = scheduleCleanup();
 	const active = new Set<Worker>();
 	for (let i = 0; i < workers; i += 1) {
 		active.add(cluster.fork());
@@ -22,16 +25,29 @@ if (cluster.isPrimary) {
 
 	let stopping = false;
 	let failed = false;
-	const shutdown = () => {
+	let drained = false;
+	const finish = () => {
+		if (drained && !active.size) process.exit(failed ? 1 : 0);
+	};
+	const shutdown = async () => {
 		if (stopping) return;
 		stopping = true;
 		appLogger.log("Draining workers", "Cluster");
-		if (!active.size) process.exit(0);
+
 		for (const worker of active) worker.process.kill("SIGTERM");
 		setTimeout(() => {
 			for (const worker of active) worker.process.kill("SIGKILL");
 			process.exit(1);
-		}, 8000).unref();
+		}, 8000);
+		try {
+			await stopCleanup();
+			await prisma.$disconnect();
+		} catch (error) {
+			failed = true;
+			appLogger.error(String(error), "Cluster");
+		}
+		drained = true;
+		finish();
 	};
 	process.on("SIGTERM", shutdown);
 	process.on("SIGINT", shutdown);
@@ -39,7 +55,7 @@ if (cluster.isPrimary) {
 		active.delete(worker);
 		if (stopping) {
 			if (code !== 0) failed = true;
-			if (!active.size) process.exit(failed ? 1 : 0);
+			finish();
 			return;
 		}
 		appLogger.warn(

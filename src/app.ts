@@ -1,5 +1,4 @@
 import { cors } from "@elysiajs/cors";
-import { cron } from "@elysiajs/cron";
 import { openapi } from "@elysiajs/openapi";
 import { APIError } from "better-auth/api";
 import { Elysia } from "elysia";
@@ -11,7 +10,6 @@ import { adminRouter } from "./routes/admin.routes";
 import { authRouter } from "./routes/auth.routes";
 import { emailRouter } from "./routes/email.routes";
 import { systemRouter } from "./routes/system.routes";
-import { runCleanup } from "./services/cleanup";
 import { limitRequests } from "./services/request-limit";
 import { apiError } from "./utils/api-error";
 import { docsGuard } from "./utils/docs-guard";
@@ -84,25 +82,7 @@ export const createApp = () => {
 				appConfig.signupRateLimitWindowMs,
 			);
 		})
-		.use(securityHeaders())
-		.use(
-			cron({
-				name: "cleanup",
-				// Daily at midnight
-				pattern: "0 0 0 * * *",
-				run: async () => {
-					try {
-						const result = await runCleanup();
-						appLogger.log(
-							`cleanup done: refreshTokens=${result.refreshTokensDeleted}, sessions=${result.sessionsDeleted}, verifications=${result.verificationsDeleted}, rateLimits=${result.rateLimitsDeleted}`,
-							"Cleanup",
-						);
-					} catch (err) {
-						appLogger.error(`cleanup failed: ${err}`, "Cleanup");
-					}
-				},
-			}),
-		);
+		.use(securityHeaders());
 
 	app.use(systemRouter).use(authRouter).use(emailRouter).use(adminRouter);
 
