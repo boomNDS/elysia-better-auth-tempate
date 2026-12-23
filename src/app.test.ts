@@ -1,0 +1,93 @@
+import { expect, test } from "bun:test";
+
+const database = process.env.TEST_DATABASE_URL;
+Object.assign(process.env, {
+	NODE_ENV: "test",
+	ADMIN_EMAILS: "",
+	ADMIN_ROLE: "admin",
+	DATABASE_URL: database ?? "postgresql://localhost:1/unused",
+	APP_ENCRYPTION_KEY: "ab".repeat(32),
+	JWT_SECRET: "test-only-static-key-for-persisted-jwks-123456789",
+	AUTH_BASE_URL: "http://localhost",
+	EMAIL_VERIFICATION: "false",
+	EMAIL_VERIFICATION_ENFORCE: "false",
+	SIGNUP_PWNED_CHECKS: "false",
+	RESEND_API_KEY: "",
+});
+const { createApp } = await import("./app");
+const app = createApp();
+const request = (path: string, init?: RequestInit) =>
+	app.handle(new Request(`http://localhost${path}`, init));
+
+test("production docs and schema require authentication", async () => {
+	const { appConfig } = await import("./config");
+	const previous = appConfig.nodeEnv;
+	try {
+		appConfig.nodeEnv = "production";
+		const production = createApp();
+		for (const path of ["/docs", "/docs/json"]) {
+			const response = await production.handle(
+				new Request(`http://localhost${path}`),
+			);
+			expect(response.status).toBe(401);
+		}
+	} finally {
+		appConfig.nodeEnv = previous;
+	}
+});
+
+test("health endpoint responds", async () => {
+	expect(await (await request("/health")).json()).toMatchObject({
+		status: "ok",
+	});
+});
+
+test("Better Auth accepts the Prisma plugin schema", async () => {
+	const response = await request("/auth/get-session");
+	expect(response.status).toBe(200);
+	expect(await response.json()).toBeNull();
+});
+
+test("anonymous callers cannot read the current user", async () => {
+	expect((await request("/auth/me")).status).toBe(401);
+});
+
+test.skipIf(!database)("signup, login and authenticated session", async () => {
+	const { prisma } = await import("./lib/prisma");
+	const email = `${crypto.randomUUID()}@example.com`;
+	const password = `Test-pass1!${crypto.randomUUID()}`;
+	const post = (path: string, body: object) =>
+		request(path, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify(body),
+		});
+	try {
+		const signup = await post("/auth/signup", {
+			email,
+			password,
+			name: "Test",
+		});
+		expect(signup.status).toBe(200);
+		expect(await signup.json()).toMatchObject({
+			user: { email },
+			refreshToken: expect.any(String),
+		});
+		const login = await post("/auth/login", { email, password });
+		expect(login.status).toBe(200);
+		expect(await login.json()).toMatchObject({
+			accessToken: expect.any(String),
+		});
+		const cookie = login.headers
+			.getSetCookie()
+			.map((value) => value.split(";")[0])
+			.join("; ");
+		const me = await request("/auth/me", { headers: { cookie } });
+		const admin = await request("/admin/users", { headers: { cookie } });
+		expect(admin.status).toBe(403);
+		expect(me.status).toBe(200);
+		expect(await me.json()).toMatchObject({ session: { user: { email } } });
+	} finally {
+		await prisma.user.deleteMany({ where: { email } });
+	}
+});

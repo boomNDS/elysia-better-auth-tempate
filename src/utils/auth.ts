@@ -22,26 +22,20 @@ export const requireSession = () =>
 		},
 	);
 
+export const isAdmin = (user: AuthSession["user"] & { roles?: string[] }) => {
+	const roles = user.roles ?? user.role;
+	const hasRole = Array.isArray(roles)
+		? roles.includes(appConfig.adminRole)
+		: roles === appConfig.adminRole;
+	return hasRole || appConfig.adminEmails.includes(user.email);
+};
+
 export const requireAdmin = () =>
 	requireSession().derive<{ session: AuthSession }, "scoped">(
 		{ as: "scoped" },
 		(ctx) => {
 			const { session } = ctx;
-			const allowlist = appConfig.adminEmails;
-			const roles: string[] = (() => {
-				const candidate =
-					(session as any).user?.roles ?? (session as any).user?.role;
-				if (!candidate) return [];
-				return Array.isArray(candidate) ? candidate : [candidate];
-			})();
-
-			const hasRole = roles.includes(appConfig.adminRole);
-			const isAllowlisted =
-				allowlist.length === 0 ? false : allowlist.includes(session.user.email);
-
-			if (!hasRole && allowlist.length > 0 && !isAllowlisted) {
-				throw new Response("Forbidden", { status: 403 });
-			} else if (!hasRole && allowlist.length === 0) {
+			if (!isAdmin(session.user)) {
 				throw new Response("Forbidden", { status: 403 });
 			}
 
