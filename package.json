@@ -50,7 +50,7 @@
 		"@types/react-dom": "^19.3.0",
 		"bun-types": "1.4.2",
 		"prisma": "7.10.1",
-		"react-email": "6.11.21",
+		"react-email": "6.11.23",
 		"typescript": "7.1.2"
 	},
 	"overrides": {
