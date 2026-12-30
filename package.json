@@ -30,7 +30,7 @@
 		"@react-email/components": "^1.0.12",
 		"@react-email/render": "^2.3.2",
 		"@sinclair/typebox": "0.34.52",
-		"better-auth": "^1.7.31",
+		"better-auth": "^1.7.32",
 		"dotenv": "^18.0.10",
 		"elysia": "^1.4.34",
 		"file-type": "22.4.0",
